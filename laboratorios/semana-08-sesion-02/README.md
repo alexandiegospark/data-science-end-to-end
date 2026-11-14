@@ -22,17 +22,17 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué preguntas responde la exploración de datos antes de entrenar cualquier modelo?**
 
-_(tu respuesta)_
+> La exploración permite conocer cómo están distribuidos los datos, si existen valores faltantes, errores o valores atípicos, y qué relaciones hay entre las variables. Esto ayuda a identificar problemas que podrían afectar al modelo antes de entrenarlo.
 
 **El artículo distingue la exploración de una sola variable de la exploración de la relación entre dos. ¿Qué herramienta propone para cada una?**
 
-_(tu respuesta)_
+> Para analizar una sola variable se utilizan histogramas o gráficos de barras, dependiendo del tipo de dato. Para estudiar la relación entre dos variables numéricas se utilizan gráficos de dispersión y correlaciones.
 
 ## Pregunta de apertura
 
 Entrenas un modelo que predice la tarifa de un viaje en taxi. Sin que lo sepas, 15 de los 3000 viajes tienen una tarifa de 999.99 por un error de captura. ¿Qué le pasa al modelo? ¿Lo notarías mirando solo su resultado final?
 
-_(tu respuesta)_
+> Estos errores pueden distorsionar el entrenamiento, porque el modelo podría aprender patrones incorrectos y generar predicciones poco precisas. Si únicamente reviso la métrica final, podría notar un error elevado, pero no necesariamente identificaría su causa. Por eso es importante explorar y limpiar los datos antes de entrenar.
 
 ## Ejercicio 1: resumen, distribución y atípicos
 
@@ -40,19 +40,25 @@ Notebook: [`starter/ejercicio1_explorar.ipynb`](./starter/ejercicio1_explorar.ip
 
 **Respuesta 1 (TODO 1), antes de ver la solución:** en `describe()`, ¿qué dos valores de la tabla te harían sospechar de un error sin necesidad de graficar nada?
 
-_(tu respuesta)_
+> El valor máximo de la tarifa (999.99), porque es demasiado alto para un viaje normal, y el valor mínimo de la duración, si es negativo, porque un viaje no puede tener una duración menor a cero.
 
 **Respuesta 2 (TODO 2):** mira el histograma después del TODO 2. ¿Por qué casi todo el histograma queda comprimido a la izquierda?
 
-_(tu respuesta)_
+> Porque existen tarifas extremadamente altas, como 999.99, que amplían mucho el eje X. Esto provoca que la mayoría de las tarifas normales queden concentradas a la izquierda y sea difícil observar su distribución.
 
 **Respuesta 3 (TODO 3 y 4):** la regla del IQR marca más de 300 viajes con tarifa atípica. ¿Esperas que todos sean errores? ¿Cómo lo averiguarías?
 
-_(tu respuesta)_
+> No necesariamente. Un valor atípico puede representar un viaje largo o una tarifa especial. Para comprobarlo, revisaría la distancia, duración y zona del viaje. También buscaría valores que se repiten demasiado, como 70.00, y errores evidentes como 999.99.
 
 **Lo que confirmó la salida, TODO por TODO:**
 
-_(anota el límite superior, cuántos atípicos marcó y cómo se reparten)_
+> **TODO 1:** Se identificó una tarifa máxima de 999.99, que corresponde a un error de captura. También se deben revisar las duraciones negativas.
+
+> **TODO 2:** El histograma mostró que las tarifas extremas comprimen la mayoría de los datos hacia la izquierda.
+
+> **TODO 3:** El método IQR identificó más de 300 viajes atípicos. Entre las tarifas más frecuentes aparecen 70.00 (302 viajes), 999.99 (15 viajes) y 63.36 (1 viaje).
+
+> **TODO 4:** Se confirmaron 15 registros con tarifa de 999.99 y 302 registros con tarifa exacta de 70.00. Esto demuestra que no todos los valores atípicos representan errores.
 
 ## Durante el ConcepTest
 
@@ -74,15 +80,15 @@ Solo o en pareja. Notebook: [`starter/ejercicio2_relaciones.ipynb`](./starter/ej
 
 **Hallazgo 1: qué muestra el gráfico de distancia contra tarifa, además de la tendencia general.**
 
-_(tu hallazgo, con el número que lo confirma)_
+> El gráfico muestra una relación positiva entre la distancia y la tarifa: mientras más largo es el viaje, mayor suele ser el costo. Sin embargo, se observa una línea horizontal en $70, correspondiente a 302 viajes identificados anteriormente, lo que sugiere una posible tarifa fija. También aparecen viajes con distancia de 0 km que deberían revisarse para identificar posibles errores de registro.
 
 **Hallazgo 2: qué pasa con la propina según el método de pago, y si crees que describe a los pasajeros o al sistema que registra los datos.**
 
-_(tu hallazgo, con el número que lo confirma)_
+> Los 888 viajes pagados en efectivo registran una propina promedio de $0, mientras que los 2027 viajes con tarjeta tienen un promedio de $4.73 y ninguno registra propina cero. Considero que esto refleja principalmente cómo el sistema registra las propinas, ya que las entregadas en efectivo podrían no estar contabilizadas, y no necesariamente que los pasajeros no dejen propina.
 
 **Hallazgo 3: la duración tiene una correlación con la tarifa tan alta como la distancia. Si el modelo tiene que estimar la tarifa en el momento en que alguien pide el taxi, ¿puede usar la duración?**
 
-_(tu respuesta)_
+> La distancia tiene una correlación de 0.9602 con la tarifa y la duración de 0.9559, ambas muy fuertes. Sin embargo, no utilizaría la duración real porque todavía no se conoce al solicitar el taxi, lo que generaría fuga de información (data leakage). En su lugar, podría usar una duración estimada a partir de la distancia y las condiciones del tráfico.
 
 ## Ejercicio 3: explora el dataset de tu proyecto
 

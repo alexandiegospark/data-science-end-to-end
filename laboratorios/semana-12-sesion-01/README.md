@@ -24,17 +24,32 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué distingue un sistema de predicción batch de uno online? Da un ejemplo de cada uno.**
 
-_(tu respuesta)_
+>
+> Un sistema **batch** realiza predicciones en grandes grupos de datos de manera programada, por ejemplo, calcular cada noche la demanda de taxis para el día siguiente.
+>
+> En cambio, un sistema **online** genera predicciones en tiempo real cuando recibe una solicitud, por ejemplo, estimar la tarifa de un taxi cuando el pasajero ingresa su destino.
 
 **¿Qué limitación tiene el sistema batch que el online resuelve, y qué cuesta resolverla?**
 
-_(tu respuesta)_
+>
+> La principal limitación de batch es que sus predicciones pueden quedar desactualizadas y no responder a situaciones nuevas inmediatamente.
+>
+> Un sistema online resuelve esto al generar predicciones con información reciente, pero requiere **mayor infraestructura, disponibilidad constante y tiempos de respuesta bajos**, lo que aumenta los costos y la complejidad del sistema.
+
 
 ## Pregunta de apertura
 
 La app de taxis usa dos modelos: uno estima la tarifa antes de pedir el viaje, otro decide si un pago es fraude. ¿Alguno de los dos se podría calcular una vez por noche para todos los casos posibles? ¿Cuál tiene que responder en el momento, y en cuánto tiempo?
 
-_(tu respuesta)_
+
+>
+> Ninguno de los dos modelos se podría calcular completamente una vez por noche, porque dependen de información específica de cada viaje o pago.
+>
+> El modelo de **tarifas** debe responder en tiempo real, antes de que el pasajero confirme el viaje, idealmente en menos de **1 segundo**.
+>
+> El modelo de **fraude** también debe responder en tiempo real, antes de autorizar el pago, preferiblemente en **milisegundos** para no retrasar la transacción.
+>
+> Ambos necesitan predicciones online, aunque podrían utilizar datos preparados previamente mediante procesos batch.
 
 ## Ejercicio 1: la tarifa de los viajes programados, por lotes
 
@@ -50,23 +65,51 @@ pytest -v
 
 **Respuesta 1 (antes de los TODO):** sin resolver, `predecir_lote.py` escribe una tabla con una sola columna, y `pytest` dice `1 failed, 2 passed`. ¿Cómo pueden pasar dos pruebas si el script no estima ninguna tarifa?
 
-_(tu respuesta)_
+>
+> Dos pruebas pueden pasar porque verifican partes del programa
+> que ya funcionan, aunque todavía no se calculen las tarifas.
+>
+> La tabla mencionada es `tarifas_estimadas.csv`, que inicialmente
+> contiene solo el identificador del viaje.
+>
+> La prueba que falla indica que aún falta generar correctamente
+> las columnas `tarifa_estimada` y `version_modelo`.
+>
+> Esto demuestra que pasar algunas pruebas no significa
+> que todo el programa esté funcionando.
 
 **Respuesta 2 (TODO 1 y 2):** 4 de los 60 viajes no tienen pasajeros y 2 no tienen método de pago. ¿Esperas que el script falle en esos viajes, que los salte, o que les estime una tarifa? ¿Por qué?
 
-_(tu respuesta)_
+>
+> Espero que el script estime una tarifa para los 60 viajes, incluso para aquellos que tienen datos faltantes.
+>
+> Esto es posible porque el Pipeline incluye `SimpleImputer`, que reemplaza los pasajeros faltantes con la mediana y el método de pago faltante con el valor más frecuente aprendido durante el entrenamiento. Así, el modelo puede realizar las predicciones sin saltarse ningún viaje.
 
 **Respuesta 3 (TODO 3):** todas las filas de la tabla llevan la misma `version_modelo`. ¿Para qué guardarla en cada fila?
 
-_(tu respuesta)_
+>
+> Guardamos `version_modelo` en cada fila para identificar qué versión del modelo generó cada tarifa estimada.
+>
+> Esto permite mantener la trazabilidad de las predicciones, comparar resultados entre versiones y detectar posibles errores. Además, si se combinan predicciones de diferentes días o modelos, podemos saber cuál se utilizó en cada viaje.
 
 **Respuesta 4 (TODO 4 y 5):** antes de escribir las dos pruebas, ¿qué cambio en `predecir_lote.py` haría fallar la del `TODO 4`? ¿Y la del `TODO 5`?
 
-_(tu respuesta)_
+>
+> - **TODO 4:** La prueba fallaría si `predecir_lote.py` eliminara algún viaje o cambiara el orden de los identificadores, porque debe generar una predicción por cada viaje y mantener el mismo orden.
+>
+> - **TODO 5:** La prueba fallaría si el programa dejara tarifas vacías (`NaN`) en los viajes con datos faltantes o si no guardara correctamente la versión del modelo.
+>
+> Estas pruebas permiten comprobar que el programa procesa todos los viajes y genera una tabla completa.
 
 **Lo que mostró el lote:**
 
-_(anota la versión del modelo, la tarifa más baja, la más alta, y qué tarifa recibieron los viajes sin pasajeros)_
+>
+> - **Versión del modelo:** `146752019a2d`.
+> - **Tarifa más baja:** $4.67, correspondiente al viaje `90014`.
+> - **Tarifa más alta:** $70.26, correspondiente al viaje `90051`.
+> - **Viajes sin pasajeros registrados:** El modelo también generó tarifas para estos viajes gracias a `SimpleImputer`, que reemplaza los valores faltantes con la mediana aprendida durante el entrenamiento.
+>
+> **Conclusión:** El modelo generó las 60 predicciones sin omitir viajes, incluso cuando algunos tenían información incompleta.
 
 ## Durante el ConcepTest
 
@@ -88,19 +131,33 @@ Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). Cada 
 
 **Respuesta 1:** ¿cuántos pagos quedaron en la cola de revisión? ¿Cuántos fraudes esperarías encontrar en los 300 pagos, si la proporción es la de la Semana 11?
 
-_(tu respuesta)_
+>
+> De los **300 pagos**, quedaron **26 en la cola de revisión**, porque superaron el umbral de probabilidad de fraude de 0.10.
+>
+> En la Semana 11, el porcentaje de fraudes fue de **4.9%**. Por lo tanto, esperaría encontrar aproximadamente **15 fraudes reales** entre los 300 pagos. Sin embargo, no necesariamente todos estarán en la cola de revisión.
 
 **Respuesta 2:** este modelo corre por lotes, una vez al día. ¿Qué pierde la empresa por no evaluar cada pago en el momento en que ocurre? ¿Qué tendría que pasar con la revisión para que eso importe?
 
-_(tu respuesta)_
+>
+> Al ejecutar el modelo una vez al día, la empresa pierde la oportunidad de **detectar y detener un fraude antes de que se complete el pago**.
+>
+> Esto sería importante si los pagos fraudulentos necesitan bloquearse inmediatamente para evitar pérdidas económicas. Con el procesamiento batch, la revisión ocurre después de las transacciones.
 
 **Respuesta 3:** la prueba de la cola de revisión arma su propia tabla de cuatro pagos con probabilidades escritas a mano, en vez de usar el modelo. ¿Qué gana la prueba con eso?
 
-_(tu respuesta)_
+>
+> Al utilizar cuatro pagos con probabilidades definidas manualmente, la prueba puede comprobar directamente si la función filtra y ordena correctamente los pagos según el umbral.
+>
+> Esto permite evaluar el funcionamiento del código sin depender de las predicciones del modelo, haciendo que las pruebas sean más rápidas y consistentes.
 
 **Si terminas antes:** sube `UMBRAL` a 0.50 y vuelve a correr `puntuar_pagos.py`. ¿Cuántos pagos quedan en la cola? ¿Siguen pasando todas las pruebas? ¿Por qué?
 
-_(tu respuesta)_
+>
+> Al aumentar el umbral de **0.10 a 0.50**, la cola se reduciría de **26 a 13 pagos**, según las probabilidades obtenidas.
+>
+> Las pruebas deberían seguir pasando porque comprueban el funcionamiento de las funciones utilizando sus propios datos y umbrales, independientemente del umbral configurado para ejecutar el programa.
+>
+> **Conclusión:** Un umbral más alto reduce la cantidad de pagos enviados a revisión manual, pero también aumenta el riesgo de dejar pasar fraudes.
 
 ## Ejercicio 3: el despliegue y las pruebas de tu proyecto
 
@@ -147,4 +204,13 @@ _(tu respuesta)_
 
 Hoy la app lee las tarifas de una tabla calculada de noche. Pero cuando un pasajero escribe un destino que no estaba reservado, no hay ninguna fila que leer. ¿Qué tendría que existir para que la app le pregunte al modelo en ese momento, y qué le mandaría?
 
-_(tu respuesta)_
+>
+> Tendría que existir una **API de predicción online**, por ejemplo, desarrollada con FastAPI, que permita consultar al modelo en tiempo real.
+>
+> La app enviaría los datos del viaje, como **origen, destino, distancia estimada, hora y número de pasajeros**. La API prepararía esos datos, ejecutaría el modelo entrenado y devolvería la tarifa estimada.
+>
+>En lugar de buscar la tarifa en una tabla, la aplicación envía los datos del nuevo viaje a una API, que ejecuta el modelo inmediatamente y devuelve el precio.
+
+>Lo que cambia principalmente es cómo y cuándo hacemos las predicciones, no necesariamente el modelo. Se utiliza el mismo modelo entrenado. No se esta entrenando continuamente. Predicción ONLINE, usa el modelo ya entrenado en ese momento.
+
+> Así, el pasajero podría conocer el precio inmediatamente, aunque su viaje no estuviera reservado previamente.

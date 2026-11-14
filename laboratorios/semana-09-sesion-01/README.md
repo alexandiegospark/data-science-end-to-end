@@ -24,17 +24,25 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué diferencia a una feature que tiene sentido de negocio de una que solo mejora una métrica?**
 
-_(tu respuesta)_
+>
+> Una feature con sentido de negocio representa un comportamiento o patrón real que podemos explicar y relacionar con el problema. En cambio, una que solo mejora una métrica puede aumentar la precisión del modelo sin aportar una explicación clara. Lo ideal es que la variable sea útil para predecir y también tenga una interpretación lógica.
 
 **Elige uno de los ejemplos del artículo: ¿qué conocimiento del negocio traduce a una columna, y cómo?**
 
-_(tu respuesta)_
+>
+> El artículo menciona el porcentaje de compras en línea de un cliente. Dos clientes pueden tener 5 compras en línea, pero si uno realizó 100 compras en total y el otro solo 5, su comportamiento es diferente.
+>
+> Para representar esto, se crea una columna `porcentaje_compras_online`, dividiendo las compras en línea para el total de compras. Así, obtenemos 5% y 100%, lo que permite al modelo comprender mejor el comportamiento de cada cliente.
 
 ## Pregunta de apertura
 
 La exploración encontró dos patrones que no existen como columnas: la tarifa fija entre JFK y Manhattan, y viajes que cuestan más por kilómetro a ciertas horas. El modelo solo ve columnas. ¿Cómo le das esa información?
 
-_(tu respuesta)_
+>
+> - `es_tarifa_fija`: identifica con 1 los viajes entre JFK y Manhattan que cumplen las condiciones de tarifa fija, y con 0 los demás.
+> - `es_hora_pico`: identifica con 1 los viajes realizados en horarios de mayor congestión de lunes a viernes, y con 0 los demás.
+>
+> De esta manera, transformamos el conocimiento del negocio en variables numéricas que el modelo puede utilizar para aprender patrones y mejorar sus predicciones.
 
 ## Ejercicio 1: features de fecha y hora
 
@@ -42,19 +50,30 @@ Notebook: [`starter/ejercicio1_features_tiempo.ipynb`](./starter/ejercicio1_feat
 
 **Respuesta 1 (TODO 4), antes de ver la solución:** si dejas la hora como un número del 0 al 23, ¿qué tan lejos queda la hora 23 de la hora 0 para un modelo que mide distancias entre números? ¿Y en el reloj?
 
-_(tu respuesta)_
+> Si dejamos la hora como un número, la distancia entre las 23 y las 0 es de 23 horas. Sin embargo, en el reloj solo están separadas por 1 hora. Por eso, usamos seno y coseno para representar la hora como un ciclo.
+
 
 **Respuesta 2 (TODO 3):** sin el TODO 3, el Paso 4 muestra un solo grupo. Con la hora pico construida, ¿esperas que la tarifa por kilómetro sea más alta o más baja en hora pico? ¿Por qué, si la tarifa depende de la distancia y de la duración?
 
-_(tu respuesta)_
+> Espero que la tarifa por kilómetro sea más alta en hora pico, porque hay mayor tráfico y los viajes pueden durar más tiempo, aunque recorran la misma distancia.
 
 **Respuesta 3:** la duración del viaje no existe al pedir el taxi, pero la hora sí. ¿Qué parte de lo que la duración le diría al modelo puede traer `es_hora_pico`?
 
-_(tu respuesta)_
+> La variable `es_hora_pico` puede ayudar al modelo a anticipar parte del efecto del tráfico sobre la duración del viaje. Aunque todavía no conocemos su duración, podemos estimar si habrá mayor congestión según la hora.
 
 **Lo que confirmó la salida, TODO por TODO:**
 
-_(anota la tarifa por kilómetro en cada grupo y las dos distancias del Paso 5)_
+> - **TODO 1:** Se obtuvo la hora (0–23) y el día de la semana (0–6).
+> - **TODO 2:** Se identificaron los fines de semana.
+> - **TODO 3:** La mediana de la tarifa por kilómetro fue de **3.22 fuera de hora pico** y **3.52 en hora pico**. Esto confirma que la tarifa por kilómetro es mayor durante las horas pico.
+> - **TODO 4:** Se representó la hora como un ciclo utilizando seno y coseno.
+>
+> **Distancias del Paso 5:**
+>
+> - **23 y 0:** distancia numérica = 23; distancia cíclica ≈ 0.26.
+> - **11 y 12:** distancia numérica = 1; distancia cíclica ≈ 0.26.
+>
+> Esto demuestra que la representación cíclica reconoce la cercanía entre horas consecutivas, incluso cuando cambia el día.
 
 ## Durante el ConcepTest
 
@@ -76,15 +95,21 @@ Solo o en pareja. Notebook: [`starter/ejercicio2_features_zona.ipynb`](./starter
 
 **Respuesta 1:** ¿cuántos viajes tienen `es_tarifa_fija` en 1, y qué tarifa mínima y máxima tienen? ¿Qué te dice eso sobre lo que un modelo lineal puede aprender con esta columna?
 
-_(tu respuesta)_
+> Hay **300 viajes con tarifa fija**, todos con una tarifa mínima y máxima de **70.0**. Esto indica que un modelo lineal puede aprender que los viajes con `es_tarifa_fija = 1` tienen una tarifa constante, independientemente de otras características.
 
 **Respuesta 2:** ¿cuántas columnas crea one-hot para la zona de origen, y cuántas la codificación ordinal? Si el modelo es una regresión lineal, ¿cuál de las dos usarías, y por qué la otra le da información falsa?
 
-_(tu respuesta)_
+>
+> One-Hot Encoding crea **8 columnas**, una por cada zona de origen, mientras que la codificación ordinal crea **1 columna**.
+>
+> Para una regresión lineal utilizaría **One-Hot Encoding**, porque permite identificar cada zona sin establecer un orden. En cambio, la codificación ordinal asigna números del 0 al 7, haciendo que el modelo interprete una relación numérica entre zonas que realmente no existe.
 
 **Respuesta 3:** ¿qué columnas del dataset no existen al pedir el taxi? ¿Qué pasaría con el modelo si las usaras para entrenar?
 
-_(tu respuesta)_
+>
+> Las columnas que no están disponibles al solicitar el taxi son `duracion_min`, `metodo_pago`, `tarifa` y `propina`.
+>
+> Si las utilizamos para entrenar un modelo que predice la tarifa, provocaríamos **fuga de datos (data leakage)**, porque el modelo aprendería utilizando información que solo se conoce después del viaje. Esto produciría resultados aparentemente buenos durante el entrenamiento, pero poco confiables al realizar predicciones reales.
 
 ## Ejercicio 3: dos features para tu proyecto
 
@@ -112,4 +137,6 @@ _(tu respuesta)_
 
 Para escalar la distancia antes de entrenar, le restas la media y la divides por la desviación estándar. ¿Con qué viajes calculas esa media: con todos, o solo con los de entrenamiento? ¿Cambia algo?
 
-_(tu respuesta)_
+> La media y la desviación estándar deben calcularse **solo con los datos de entrenamiento**. Si utilizamos todos los viajes, estaríamos incluyendo información del conjunto de prueba, provocando **fuga de datos (data leakage)**.
+>
+> Esto puede hacer que el modelo obtenga resultados aparentemente mejores, pero poco confiables al predecir datos nuevos. Por eso, primero dividimos los datos y después escalamos utilizando únicamente las estadísticas del entrenamiento.

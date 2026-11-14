@@ -18,7 +18,9 @@ from preparacion_taxis import CATEGORICAS, NUMERICAS, OBJETIVO, YA_LISTAS, prepa
 
 RUTA_MODELO = "modelo_tarifa.joblib"
 
+# Se jala desde Mlflow OJO
 viajes = pd.read_csv("viajes_features.csv")
+#ESTE PIPE LINE ES IMPORTANTE PARA SERIALIZAR
 modelo = Pipeline([
     ("preparar", preparacion()),
     ("modelo", MLPRegressor(hidden_layer_sizes=(64,), max_iter=1000, random_state=42)),

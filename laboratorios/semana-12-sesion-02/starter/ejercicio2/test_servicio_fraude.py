@@ -46,9 +46,19 @@ def test_pago_valido():
     # exactamente {"probabilidad_fraude": 0.25, "revisar": True}: con el
     # modelo de prueba, 0.25 alcanza el umbral de 0.10.
 
+    # Comprobar que la petición fue exitosa
+    assert respuesta.status_code == 200
+
+    # Comprobar la probabilidad y la decisión
+    assert respuesta.json() == {
+        "probabilidad_fraude": 0.25,
+        "revisar": True
+    }
+
 
 def test_pago_sin_monto_se_rechaza():
     pago = PAGO.copy()
     pago.pop("monto")
     respuesta = cliente.post("/evaluar_pago", json=pago)
     # Comprueba que el servicio rechaza el pago con codigo 422.
+    assert respuesta.status_code == 422

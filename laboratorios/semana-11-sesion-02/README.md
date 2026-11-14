@@ -16,17 +16,27 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es la paradoja de la exactitud (accuracy paradox)? ¿Qué métricas recomienda en su lugar?**
 
-_(tu respuesta)_
+>
+> La paradoja de la exactitud ocurre cuando un modelo tiene una accuracy muy alta, pero no cumple bien su objetivo. Por ejemplo, si el 99% de los pacientes están sanos, un modelo que siempre predice "sano" tendría 99% de accuracy, pero no detectaría ningún enfermo.
+>
+> El artículo recomienda utilizar **Precision, Recall y F1-score**, especialmente cuando las clases están desbalanceadas.
+
 
 **El artículo cita la ley de Goodhart: "cuando una medida se convierte en objetivo, deja de ser una buena medida". ¿Qué ejemplo da, y qué tiene que ver con elegir un modelo por una sola métrica?**
 
-_(tu respuesta)_
+>
+> El artículo presenta una empresa que quería aumentar el tiempo de visualización de sus contenidos. Para mejorar esa métrica, empezó a agregar introducciones largas y contenido innecesario. Aunque el tiempo aumentó, la calidad disminuyó.
+>
+> Esto se relaciona con Machine Learning porque elegir un modelo únicamente por su menor MAE puede ocultar otros problemas, como errores grandes en ciertos viajes o tiempos de respuesta elevados. Por eso, debemos evaluar varias métricas y considerar el contexto.
 
 ## Pregunta de apertura
 
 La sesión pasada elegiste el modelo con menor error sobre los 595 viajes de prueba. ¿Cuánto cambiaría ese error si la división hubiera sido otra? ¿Lo viste en algún lado del registro?
 
-_(tu respuesta)_
+>
+> El error puede cambiar dependiendo de la división de los datos. En MLflow observamos que Gradient Boosting obtuvo un MAE de **1.2754 con la semilla 42** y **1.1867 con la semilla 7**, una diferencia de **0.0887**.
+>
+> Esto demuestra que los resultados dependen de los viajes utilizados para entrenamiento y prueba. Para comprobar la estabilidad del modelo, sería conveniente evaluarlo con varias divisiones, por ejemplo, mediante validación cruzada.
 
 ## Ejercicio 1: tres formas de validar el mismo modelo
 
@@ -34,23 +44,44 @@ Notebook: [`starter/ejercicio1_validacion.ipynb`](./starter/ejercicio1_validacio
 
 **Respuesta 1 (TODO 1):** con una sola división, el gradient boosting dio 1.2754 y el bosque 1.3016. Con 5 pliegues al azar, ¿esperas que los cinco errores del gradient boosting sean parecidos entre sí? ¿Cuánto esperas que varíen?
 
-_(tu respuesta)_
+>
+> Espero que los cinco errores de Gradient Boosting sean parecidos, porque los pliegues al azar tienen una distribución similar de viajes.
+>
+> Los resultados lo confirman, con un MAE promedio de **1.2288** y una desviación de **0.0361**, lo que indica poca variación entre los pliegues.
 
 **Respuesta 2 (TODO 2):** en la validación temporal, cada pliegue entrena con los viajes anteriores y valida con los siguientes. ¿Esperas un error mayor o menor que con pliegues al azar? ¿Por qué?
 
-_(tu respuesta)_
+>
+> Espero un error mayor en la validación temporal, porque el modelo debe predecir viajes futuros utilizando únicamente información de viajes anteriores.
+>
+> Esto se confirmó con un MAE de **1.3099**, superior al **1.2288** de la validación aleatoria. Esto demuestra que predecir datos futuros puede ser más difícil.
 
 **Respuesta 3 (TODO 3):** en la validación por zona, ninguna zona de origen aparece a la vez en entrenamiento y en validación. ¿Qué pliegue crees que va a tener el peor error?
 
-_(tu respuesta)_
+>
+> Espero que el peor error ocurra cuando el modelo tenga que predecir viajes de una zona con características diferentes a las que utilizó durante el entrenamiento.
+>
+> Los resultados muestran que el **quinto pliegue** tuvo el mayor error, con un MAE de **6.43**. Esto indica que el modelo tiene dificultades para generalizar a ciertas zonas desconocidas.
 
 **Respuesta 4 (TODO 4):** la app muestra una tarifa estimada antes del viaje, y el pasajero reclama si la real sale más de 20% por encima. ¿Qué métrica dice mejor cuántos reclamos va a haber: el MAE, el RMSE, o el porcentaje de viajes subestimados en más de 20%?
 
-_(tu respuesta)_
+>
+> La mejor métrica es el **porcentaje de viajes subestimados en más de 20%**, porque mide directamente cuántos pasajeros podrían reclamar al pagar una tarifa real mucho mayor que la estimada.
+>
+> El MAE y el RMSE miden errores generales, pero no identifican específicamente este tipo de problema.
 
 **Lo que confirmó la tabla, esquema por esquema:**
 
-_(anota el promedio, la desviación y el peor pliegue de cada esquema)_
+>
+> - **Validación aleatoria - Gradient Boosting:** MAE promedio de **1.2288**, desviación de **0.0361** y peor pliegue de **1.28**.
+>
+> - **Validación aleatoria - Bosque Aleatorio:** MAE promedio de **1.2880**, desviación de **0.0291** y peor pliegue de **1.34**.
+>
+> - **Validación temporal - Gradient Boosting:** MAE promedio de **1.3099**, desviación de **0.0693** y peor pliegue de **1.40**.
+>
+> - **Validación por zona - Gradient Boosting:** MAE promedio de **2.2996**, desviación de **2.0648** y peor pliegue de **6.43**.
+>
+> **Conclusión:** Gradient Boosting obtuvo resultados estables con validación aleatoria, pero presentó mayores errores en validación temporal y especialmente por zona. Esto demuestra que un buen MAE promedio no garantiza que el modelo funcione igual de bien en todas las situaciones.
 
 ## Durante los ConcepTests
 
@@ -80,19 +111,33 @@ Solo o en pareja. Notebook: [`starter/ejercicio2_fraude_y_umbral.ipynb`](./start
 
 **Respuesta 1:** ¿qué accuracy tiene la línea base que nunca predice fraude? ¿Y qué recall?
 
-_(tu respuesta)_
+>
+> La línea base obtuvo una **accuracy de 95.08%**, pero un **recall de 0%**, porque siempre predice que los pagos son legítimos y no detecta ningún fraude.
+>
+> Esto demuestra que una accuracy alta no siempre significa que el modelo sea útil, especialmente cuando las clases están desbalanceadas.
 
 **Respuesta 2:** ¿cuánto mejora la accuracy del gradient boosting sobre la línea base, y cuánto mejora el recall? ¿Cuál de los dos números describe mejor lo que gana la empresa?
 
-_(tu respuesta)_
+>
+> Gradient Boosting mejoró la accuracy de **95.08% a 97.12%**, una diferencia de **2.04 puntos porcentuales**. El recall aumentó de **0% a 46.10%**.
+>
+> El recall representa mejor el beneficio para la empresa, porque indica qué porcentaje de fraudes logra detectar el modelo, evitando posibles pérdidas económicas.
 
 **Respuesta 3:** con el umbral 0.5, ¿cuántos fraudes deja pasar el gradient boosting? ¿Qué umbral eligió el paso 5, y cuántos fraudes y falsas alarmas tiene con ese umbral?
 
-_(tu respuesta)_
+>
+> Con el umbral de **0.5**, Gradient Boosting dejó pasar **159 fraudes** y generó **14 falsas alarmas**.
+>
+> El paso 5 seleccionó un umbral de **0.1**, porque obtuvo el menor costo total, de **$5546**, frente a los **$6402** del umbral 0.5.
+>
+> Sin embargo, para conocer cuántos fraudes y falsas alarmas corresponden exactamente al umbral 0.1, necesitamos calcular su matriz de confusión.
 
 **Si terminas antes:** si la revisión manual de una falsa alarma costara 20 dólares en vez de 3, ¿el umbral elegido sube o baja? Cambia la constante y comprueba.
 
-_(tu respuesta)_
+>
+> Si el costo de una falsa alarma aumenta de **$3 a $20**, esperaría que el umbral óptimo **suba**, porque la empresa tendría que ser más cuidadosa al clasificar pagos legítimos como fraudulentos.
+>
+> Un umbral mayor generalmente reduce las falsas alarmas, aunque puede dejar pasar más fraudes. El nuevo umbral exacto debe comprobarse calculando nuevamente los costos.
 
 ## Ejercicio 3: la validación y la métrica de tu proyecto
 
@@ -130,4 +175,11 @@ _(tu respuesta)_
 
 La app de taxis usa dos modelos: uno estima la tarifa antes de pedir el viaje, otro decide si un pago es fraude. ¿Alguno de los dos se podría calcular una vez por noche para todos los casos posibles? ¿Cuál tiene que responder en el momento, y en cuánto tiempo?
 
-_(tu respuesta)_
+>
+> Ninguno de los dos modelos se podría calcular completamente una vez por noche, porque dependen de información específica de cada viaje o pago.
+>
+> El modelo de **tarifas** debe responder en tiempo real, antes de que el pasajero confirme el viaje, idealmente en menos de **1 segundo**.
+>
+> El modelo de **fraude** también debe responder en tiempo real, antes de autorizar el pago, preferiblemente en **milisegundos** para no retrasar la transacción.
+>
+> Ambos necesitan predicciones online, aunque podrían utilizar datos preparados previamente mediante procesos batch.

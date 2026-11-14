@@ -24,17 +24,22 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es la fuga de información, y por qué un modelo con fuga puede verse excelente en la evaluación y fallar en producción?**
 
-_(tu respuesta)_
+>
+> La fuga de información (data leakage) ocurre cuando el modelo utiliza datos que no estarían disponibles al momento de realizar una predicción. Esto puede hacer que obtenga resultados excelentes durante la evaluación, pero que falle en producción porque ya no cuenta con esa información.
 
 **El artículo describe varias formas en que se produce una fuga. ¿Cuál de ellas viste la sesión pasada con la duración del viaje?**
 
-_(tu respuesta)_
+>
+> Vimos una fuga de información futura, porque `duracion_min` solo se conoce cuando termina el viaje. Si la usamos para predecir la tarifa al solicitar el taxi, el modelo estaría aprendiendo con información que todavía no existe.
 
 ## Pregunta de apertura
 
 Para escalar la distancia, le restas la media y la divides por la desviación estándar. ¿Con qué viajes calculas esa media: con todos, o solo con los de entrenamiento? ¿Cambia algo?
 
-_(tu respuesta)_
+>
+> La media y la desviación estándar deben calcularse **solo con los datos de entrenamiento**. Si utilizamos todos los viajes, incluiríamos información del conjunto de prueba, provocando fuga de datos.
+>
+> Esto puede generar una evaluación poco confiable. Por eso, primero dividimos los datos y luego ajustamos el escalado con el conjunto de entrenamiento, aplicando esos mismos parámetros al conjunto de prueba.
 
 ## Ejercicio 1: encontrar y corregir la fuga
 
@@ -47,19 +52,31 @@ python3 ejercicio1_fuga.py
 
 **Respuesta 1, antes de ver la solución:** en la versión del compañero, ¿en qué línea entra el conjunto de prueba al entrenamiento? ¿Qué número de la salida lo delata?
 
-_(tu respuesta)_
+>
+> La fuga ocurre antes de `train_test_split()`, cuando se utiliza `X_preparado`, que ya fue escalado con todos los datos, incluyendo los de prueba.
+>
+> El número que lo delata es **2975 filas**, porque el escalador vio todo el dataset en lugar de utilizar únicamente las filas de entrenamiento.
 
 **Respuesta 2 (TODO 1 y 3):** sin resolver, la versión correcta dice que tiene 2975 filas de prueba. ¿Qué está midiendo ese error, si prueba y entrenamiento son las mismas filas?
 
-_(tu respuesta)_
+>
+> Si entrenamiento y prueba utilizan las mismas filas, el error mide qué tan bien el modelo predice datos que ya conoce, no su capacidad para generalizar a datos nuevos.
+>
+> Por eso, las **2975 filas** no representan una prueba independiente y el resultado puede ser demasiado optimista.
 
 **Respuesta 3:** ¿cuánto esperas que cambie el error absoluto medio en prueba al corregir la fuga? Si casi no cambia, ¿significa que no había fuga?
-
-_(tu respuesta)_
+>
+> Espero que el error cambie poco, porque la diferencia entre las medias utilizadas para escalar es pequeña. Si casi no cambia, no significa que no existía fuga, ya que el problema está en haber utilizado información del conjunto de prueba, independientemente de cuánto afecte a la métrica.
 
 **Lo que confirmó la salida, TODO por TODO:**
 
-_(anota las filas que vio cada escalador y los dos errores)_
+>
+> - **Versión del compañero:** el escalador vio **2975 filas**, con una media de distancia de **8.5034** y un MAE de **2.5375**.
+> - **Versión correcta:** el escalador vio **2380 filas**, con una media de distancia de **8.5576** y **595 filas de prueba**.
+> - **MAE correcto:** **2.5373**.
+> - **Diferencia de MAE:** **0.0002**, una variación mínima.
+>
+> **Conclusión:** Aunque el error casi no cambió, la versión correcta evita la fuga de datos y permite evaluar el modelo con mayor confiabilidad.
 
 ## Durante el ConcepTest
 
@@ -85,15 +102,20 @@ python3 ejercicio2_pipeline.py
 
 **Respuesta 1:** ¿cuántas columnas quedan después de preparar los datos? Explica de dónde sale ese número a partir de los tres grupos de columnas.
 
-_(tu respuesta)_
+>
+> Quedaron **25 columnas** después de preparar los datos. Este número resulta de combinar **2 columnas numéricas**, **18 columnas generadas por One-Hot Encoding** para las variables categóricas y **5 columnas creadas mediante Feature Engineering** que pasan sin modificaciones.
 
 **Respuesta 2:** ¿las medianas que aprendió el imputador coinciden con las de entrenamiento o con las de todo el dataset? ¿Qué demuestra eso?
 
-_(tu respuesta)_
+>
+> Las medianas aprendidas coinciden con las del entrenamiento: **6.94 para distancia_km** y **1 para pasajeros**. En cambio, la mediana de distancia del dataset completo es **6.93**. Esto demuestra que el imputador aprendió únicamente de los datos de entrenamiento, evitando la fuga de información.
 
 **Respuesta 3:** ¿qué le pasa al viaje desde el Bronx? ¿Qué habría pasado con `pd.get_dummies` aplicado por separado a ese viaje?
 
-_(tu respuesta)_
+>
+> Como Bronx es una zona que no apareció durante el entrenamiento, `OneHotEncoder(handle_unknown="ignore")` deja todas las columnas de zona_origen en **0**, sin generar errores.
+>
+> Si utilizáramos `pd.get_dummies()` por separado, se crearía una nueva columna `origen_Bronx`, que no existe en los datos de entrenamiento. Esto provocaría una diferencia entre las columnas que espera el modelo y las del nuevo viaje.
 
 ## Ejercicio 3: el pipeline de tu proyecto, como script
 
@@ -137,4 +159,7 @@ _(lo que imprimió tu script)_
 
 Ya tienes los datos listos para entrenar. Si entrenas dos modelos sobre el mismo conjunto y uno da un error mucho menor en entrenamiento que en prueba, ¿qué le está pasando?
 
-_(tu respuesta)_
+>
+> El modelo está presentando **sobreajuste (overfitting)**, porque aprende demasiado bien los patrones y el ruido de los datos de entrenamiento, pero no logra generalizar a datos nuevos.
+>
+> Por eso, tiene un error bajo en entrenamiento y mucho mayor en prueba. Esto indica que el modelo puede estar memorizando los datos en lugar de aprender patrones generales.

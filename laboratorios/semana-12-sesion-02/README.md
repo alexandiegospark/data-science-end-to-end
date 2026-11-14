@@ -16,17 +16,27 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué pasos separan un modelo entrenado en un notebook de un modelo que otra aplicación puede usar?**
 
-_(tu respuesta)_
+>
+> Primero debemos guardar el modelo entrenado, después crear una **API con FastAPI** que reciba los datos y devuelva las predicciones. Finalmente, debemos empaquetar la aplicación con Docker y desplegarla para que otros sistemas puedan utilizarla.
+>
+> Así, el modelo deja de funcionar únicamente en un notebook y se convierte en un servicio de predicción accesible para otras aplicaciones.
+
 
 **¿Para qué usa el artículo un contenedor, si el servicio ya corre en la máquina de quien lo escribió?**
 
-_(tu respuesta)_
+>
+> El artículo utiliza **Docker** para empaquetar la aplicación junto con sus librerías y dependencias, asegurando que funcione de manera consistente en diferentes computadoras.
+>
+> Aunque el servicio funcione en nuestra máquina, podría fallar en otra por diferencias en las versiones de Python o las librerías. Docker ayuda a evitar estos problemas y facilita el despliegue.
 
 ## Pregunta de apertura
 
 La sesión pasada, la app leía las tarifas de una tabla calculada de noche. Cuando un pasajero escribe un destino que no estaba reservado, no hay ninguna fila que leer. ¿Qué tendría que existir para que la app le pregunte al modelo en ese momento, y qué le mandaría?
 
-_(tu respuesta)_
+>
+> Necesitaríamos una **API de predicción online**, desarrollada con FastAPI, que permita consultar al modelo cuando un pasajero solicita un viaje nuevo.
+>
+> La app enviaría información como el origen, destino, distancia estimada, hora y número de pasajeros. La API utilizaría el modelo entrenado para calcular la tarifa y devolverla inmediatamente, sin depender de una tabla generada durante la noche.
 
 ## Ejercicio 1: la tarifa, como servicio
 
@@ -48,27 +58,50 @@ curl -X POST localhost:8000/predecir -H "Content-Type: application/json" -d '{"f
 
 **Respuesta 1 (antes de los TODO):** sin resolver, `/salud` dice que el modelo está cargado, `/predecir` responde 200 y `pytest` dice `3 passed`. ¿Qué de esa salida debería preocuparte?
 
-_(tu respuesta)_
+>
+> Aunque `/salud` indique que el modelo está cargado, `/predecir` responda 200 y las pruebas pasen, esto no garantiza que las predicciones sean correctas.
+>
+> Me preocuparía que el servicio acepte datos incorrectos o calcule las características de manera diferente al entrenamiento. Las pruebas pueden pasar sin detectar todos estos problemas.
 
 **Respuesta 2 (TODO 1):** con el esquema completo, ¿qué esperas que responda el servicio a un viaje sin `distancia_km`? ¿Y a uno sin `zona_origen`?
 
-_(tu respuesta)_
+>
+> Si un viaje no tiene `distancia_km`, el servicio debería estimar la tarifa, porque este campo es opcional y el Pipeline reemplaza el valor faltante con la mediana aprendida.
+>
+> En cambio, si falta `zona_origen`, FastAPI debe rechazar la petición con un **error 422**, porque es un campo obligatorio.
 
 **Respuesta 3 (TODO 2):** el modelo se entrenó con `hora_sin`, `hora_cos` y `es_hora_pico`, pero la app manda solo la fecha y hora. ¿Qué pasaría si el servicio calculara `es_hora_pico` con otras horas que las del entrenamiento?
 
-_(tu respuesta)_
+>
+> Si el servicio calcula `es_hora_pico` utilizando horarios diferentes a los del entrenamiento, el modelo recibiría información inconsistente con lo que aprendió.
+>
+> Esto podría generar tarifas incorrectas, aunque la API funcione. Por eso, debemos utilizar las mismas reglas de Feature Engineering durante el entrenamiento y la predicción.
 
 **Respuesta 4 (TODO 3 y 4):** el código 422 del viaje sin zona de origen, ¿lo produce tu código o FastAPI? ¿La petición llega al modelo?
 
-_(tu respuesta)_
+>
+> El error **422 lo genera FastAPI automáticamente**, mediante la validación del esquema definido con Pydantic.
+>
+> La petición no llega al modelo porque FastAPI detecta que falta `zona_origen` antes de ejecutar la función `predecir()`. Esto evita procesar solicitudes incompletas.
 
 **Respuesta 5 (TODO 5):** construye y corre la imagen con el `CMD` sin resolver (`docker build -t servicio-tarifa .` y `docker run -p 8000:8000 servicio-tarifa`). El log dice que uvicorn está corriendo, pero `curl localhost:8000/salud` falla. ¿Por qué?
 
-_(tu respuesta)_
+>
+> El problema ocurre porque Uvicorn, sin configurar el host, escucha por defecto en `127.0.0.1`, es decir, únicamente dentro del contenedor.
+>
+> Aunque Docker publique el puerto 8000, no puede acceder correctamente al servicio desde fuera del contenedor.
+>
+> Para solucionarlo utilizamos:
+>
+> `CMD ["uvicorn", "servicio:app", "--host", "0.0.0.0", "--port", "8000"]`
+>
+> Así, Uvicorn acepta conexiones externas al contenedor a través del puerto publicado.
 
 **Lo que respondió el servicio:**
 
-_(anota la tarifa del viaje de Midtown al aeropuerto, y la respuesta completa al viaje sin zona de origen)_
+>
+> - **Viaje de Midtown a JFK Airport:** la API devolvió
+>   una tarifa estimada de **$69.9**, con código HTTP 200.
 
 ## Durante el ConcepTest
 
@@ -90,19 +123,42 @@ Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). La se
 
 **Respuesta 1:** levanta el servicio y evalúa dos pagos: uno de madrugada, por app, con tarjeta nueva, dos intentos fallidos y ningún viaje previo; otro de la tarde, con tarjeta conocida y 22 viajes previos. ¿Qué probabilidad y qué decisión recibió cada uno?
 
-_(tu respuesta)_
+>
+> Evalué dos pagos mediante la API de fraude.
+>
+> - **Pago 1:** realizado de madrugada, con tarjeta nueva, dos intentos fallidos y ningún viaje previo. Obtuvo una probabilidad de fraude de **99%** y la decisión `revisar = [True]`.
+>
+> - **Pago 2:** realizado en la tarde, con tarjeta conocida y 22 viajes previos. Obtuvo una probabilidad de fraude de **99%** y la decisión `revisar = [True]`.
+>
+> El modelo utiliza las características de cada pago para estimar su riesgo de fraude y decidir si necesita revisión manual.
 
 **Respuesta 2:** el servicio devuelve la decisión (`revisar`) además de la probabilidad. ¿Qué gana la app con eso? ¿Qué tendría que cambiar si la empresa decide mañana que el umbral es 0.20?
 
-_(tu respuesta)_
+>
+> Al devolver `revisar` junto con la probabilidad, la app puede tomar una decisión inmediatamente sin tener que calcularla por separado.
+>
+> Si la empresa cambia el umbral de 0.10 a 0.20, solo debemos modificar `UMBRAL = 0.20` y reiniciar el servicio, reconstruyendo la imagen si usamos Docker. No es necesario volver a entrenar el modelo.
 
 **Respuesta 3:** el mismo pago, evaluado por este servicio y por el lote de la sesión pasada, ¿da la misma probabilidad? ¿Qué tiene que ser igual en los dos para que así sea?
 
-_(tu respuesta)_
+>
+> El mismo pago debería obtener la misma probabilidad tanto en batch como en online, siempre que utilicen el mismo modelo entrenado, las mismas características y el mismo preprocesamiento.
+>
+> Esto es importante porque ambos sistemas deben mantener resultados consistentes, aunque realicen las predicciones en momentos diferentes.
+>
+> Batch: guardamos la probabilidad en un CSV para revisarla después.
+>
+> Online: recibimos la probabilidad inmediatamente mediante la API.
+
 
 **Si terminas antes:** manda a `/evaluar_pago` un pago con `"monto": "cuarenta"`. ¿Qué responde el servicio, y qué línea de `servicio_fraude.py` produce esa respuesta?
 
-_(tu respuesta)_
+>
+> Si enviamos `"monto": "cuarenta"`, FastAPI devuelve un error **422**, porque espera un número y recibe un texto que no puede convertirse a `float`.
+>
+> La validación ocurre gracias a la declaración `monto: float` dentro de `class Pago(BaseModel)`.
+>
+> Pydantic detecta el dato incorrecto y FastAPI rechaza la petición antes de ejecutar el modelo.
 
 ## Ejercicio 3: el servicio de tu proyecto
 
@@ -138,4 +194,9 @@ _(tu respuesta)_
 
 Tu servicio carga `modelo.joblib`, el archivo que exportaste hoy. Si la semana que viene reentrenas y vuelves a exportar, el archivo se reemplaza. Si mañana un usuario reclama por una predicción de hoy, ¿cómo sabrías qué modelo la produjo? ¿Y cómo volverías al modelo anterior si el nuevo resulta peor?
 
-_(tu respuesta)_
+>
+> Para saber qué modelo produjo una predicción, guardaría un **identificador de versión del modelo** junto con cada resultado, además de registrar la fecha y los datos de la corrida en MLflow.
+>
+> Si el modelo nuevo resulta peor, podría recuperar la versión anterior guardada en MLflow y volver a desplegarla, sin necesidad de entrenarla nuevamente.
+>
+> Esto permite mantener la **trazabilidad de las predicciones** y realizar un *rollback* (volver a una versión anterior) cuando sea necesario, evitando perder los modelos anteriores al reemplazar `modelo.joblib`.

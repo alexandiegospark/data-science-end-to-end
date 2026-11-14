@@ -24,10 +24,12 @@ RUTA_MODELO = os.environ.get("RUTA_MODELO", "modelo_tarifa.joblib")
 
 # El modelo se carga una sola vez, al arrancar el servicio, y no en cada
 # peticion: leer el archivo tarda mucho mas que predecir.
+# Variable global modelo, serializado
 modelo = None
 if os.path.exists(RUTA_MODELO):
     modelo = joblib.load(RUTA_MODELO)
 
+#Crear una web, app
 app = FastAPI(title="Tarifa estimada de taxis")
 
 
@@ -37,20 +39,43 @@ class Viaje(BaseModel):
     # datetime, para que una fecha mal escrita se rechace) y las zonas son
     # obligatorias; distancia_km, pasajeros y metodo_pago pueden llegar
     # vacios (la preparacion los imputa), con valor por defecto None.
+    #Sacar de las caracteristicas base, no en engineering
+    fecha_hora_inicio: datetime
     zona_origen: str
     zona_destino: str
+    # No debería existir una excepción y dañar el programa OJO
+    distancia_km: float | None = None
+    pasajeros: float | None = None
+    metodo_pago: str | None = None
 
-
+#Decorador, darle una función a la función que esta abajo la envuelve
+#Verbo get http
+#End point, si el modelo esta cargado o no, este es un validar
 @app.get("/salud")
 def salud():
     return {"estado": "ok", "modelo_cargado": modelo is not None}
 
 
 @app.post("/predecir")
+#Viaje es el contrato de datos que estoy poniendo
 def predecir(viaje: Viaje):
     # TODO 2: convierte el viaje en un DataFrame de una fila
-    # (viaje.model_dump() lo da como diccionario), agrega las features y
-    # estima la tarifa con el modelo.
-    tarifa = 0.0
+    # viaje.model_dump() convierte el objeto recibido en un diccionario,
+    # agrega las features y estima la tarifa con el modelo.
+
+
+    # Serializado del modelo cargado
+    # Objeto de transferencia web y se lo inserta aqui
+    dto = pd.DataFrame([viaje.model_dump()])
+
+    # Generar las características adicionales
+    datos_enriquecidos = agregar_features(dto)
+
+    #El orden importa ojo, en el mismo orden entrenar, y mandar al servicio
+    #Selecciona las columnas en el mismo orden utilizado al entrenar.
+    datos = datos_enriquecidos[NUMERICAS + YA_LISTAS + CATEGORICAS]
+
+    #Realizar la prediccion
+    tarifa = modelo.predict(datos)[0]
 
     return {"tarifa_estimada": round(float(tarifa), 2)}

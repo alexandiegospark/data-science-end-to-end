@@ -29,7 +29,7 @@ def huella(ruta):
 
 def cargar_modelo(ruta):
     # TODO 1: carga el modelo que guardo entrenar_fraude.py.
-    return None
+    return joblib.load(ruta)
 
 
 def puntuar_lote(modelo, pagos, version_modelo):
@@ -37,10 +37,21 @@ def puntuar_lote(modelo, pagos, version_modelo):
     version_modelo."""
     # TODO 2: la probabilidad de fraude de cada pago (la columna de la
     # clase 1), sobre los pagos ya preparados.
-    probabilidades = None
+
+    #Preparar los datos y calcular probabilidades
+    pagos_preparados = agregar_features(pagos)
+
+    # Esta función calcula la probabilidad estimada de pertenecer a cada clase.
+    #[:, 1] La columna 0 es de la clase de pago legitimo yo quiero evaluar fraude
+
+    probabilidades = modelo.predict_proba(columnas(pagos_preparados))[:, 1]
 
     # TODO 3: la tabla de salida, con la probabilidad redondeada a 4 decimales.
-    return pd.DataFrame({"id_pago": pagos["id_pago"]})
+    return pd.DataFrame({
+        "id_pago": pagos["id_pago"],
+        "probabilidad_fraude": probabilidades.round(4),
+        "version_modelo": version_modelo
+    })
 
 
 def a_revisar(puntuados, umbral):
@@ -48,7 +59,9 @@ def a_revisar(puntuados, umbral):
     sospechoso al menos sospechoso."""
     # Deja en cola solo las filas de puntuados que alcanzan el umbral,
     # ordenadas de mayor a menor probabilidad_fraude.
-    cola = puntuados
+
+    # Filtrar pagos que superan el umbral
+    cola = puntuados[puntuados["probabilidad_fraude"] >= umbral].sort_values(by="probabilidad_fraude", ascending=False)
     return cola
 
 

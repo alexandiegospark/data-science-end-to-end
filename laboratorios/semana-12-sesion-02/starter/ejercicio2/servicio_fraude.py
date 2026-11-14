@@ -29,8 +29,13 @@ class Pago(BaseModel):
     """Lo que la app sabe de un pago en el momento de cobrarlo."""
     # TODO 1: declara cada dato del pago con su tipo (la fecha, como
     # datetime); todos son obligatorios.
-    metodo: str
+    fecha_hora: datetime
     monto: float
+    distancia_km: float
+    metodo: str
+    tarjeta_nueva: int
+    intentos_fallidos: int
+    viajes_previos: int
 
 
 @app.get("/salud")
@@ -42,10 +47,18 @@ def salud():
 def evaluar_pago(pago: Pago):
     # TODO 2: la probabilidad de fraude del pago (la columna de la clase 1),
     # sobre el pago ya preparado, como numero de Python (float).
-    probabilidad = 0.0
+
+    # Convertir el pago en un DataFrame de una fila
+    dto = pd.DataFrame([pago.model_dump()])
+
+    # Crear las características adicionales
+    pagos_preparados = agregar_features(dto)
+
+    # Calcular probabilidad de fraude (clase 1)
+    probabilidad = float(modelo.predict_proba(columnas(pagos_preparados))[0, 1])
 
     # Decide si el pago va a revision: revisar vale True cuando la
     # probabilidad alcanza UMBRAL.
-    revisar = False
+    revisar = bool(probabilidad >= UMBRAL)
 
     return {"probabilidad_fraude": round(probabilidad, 4), "revisar": revisar}

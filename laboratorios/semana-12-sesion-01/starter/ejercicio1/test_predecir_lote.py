@@ -54,9 +54,25 @@ def test_una_prediccion_por_viaje():
     # TODO 4: comprueba que hay una fila por viaje, con los mismos id_viaje y
     # en el mismo orden.
 
+    #VERIFICACIONES
+    # Comprobar una fila por viaje
+    assert len(predicciones) == len(viajes)
+
+    # Comprobar los mismos IDs y el mismo orden
+    assert list(predicciones["id_viaje"]) == list(viajes["id_viaje"])
+
 
 def test_viaje_incompleto_tambien_se_estima():
+
+    viajes = viajes_de_prueba()
+
     predicciones = predecir_lote(modelo_de_prueba(), viajes_de_prueba(), "abc123")
     # TODO 5: el viaje 12 llega sin pasajeros. Comprueba que ningun viaje se
     # queda sin tarifa estimada, y que todas las filas llevan la version
     # del modelo que se paso.
+
+    #Compruebo que no haya nulos en el test
+    assert predicciones["tarifa_estimada"].notna().all()
+
+    #Compruebo que todos los viajes tengan la misma versión del modelo.
+    assert (predicciones["version_modelo"] == "abc123").all()
