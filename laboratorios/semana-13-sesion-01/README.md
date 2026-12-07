@@ -43,23 +43,51 @@ pytest -v
 
 **Respuesta 1 (antes de los TODO):** `registrar_modelo.py` dice `Version None`, `versiones.py` no imprime nada y `promover.py` termina con un error. ¿Qué dice el error, y qué te dice sobre lo que hay en el registro?
 
-_(tu respuesta)_
+>
+> Antes de completar los TODO, `registrar_modelo.py` mostraba `Version None` y `versiones.py` no mostraba ninguna versión.
+>
+> Al ejecutar `promover.py`, se producía un error porque no existía la versión solicitada del modelo `tarifa-taxis` en el registro.
+>
+> Esto significa que el modelo podía entrenarse, pero todavía no se estaba registrando correctamente en MLflow, por lo que no había ninguna versión disponible para promover a producción.
 
 **Respuesta 2 (TODO 1):** registra dos versiones, una con 64 neuronas y otra con 8. Antes de correr `versiones.py`, ¿cuántas versiones esperas ver, y qué pasó con la primera cuando registraste la segunda?
 
-_(tu respuesta)_
+>
+> Esperaba encontrar dos versiones registradas en MLflow:
+>
+> - Versión 1: red neuronal de 64 neuronas, MAE de 1.1695.
+> - Versión 2: red neuronal de 8 neuronas, MAE de 1.1877.
+>
+> Cuando registré la segunda versión, la primera no se eliminó ni se sobrescribió. MLflow conservó ambas, permitiendo compararlas y elegir cuál utilizar en producción.
 
 **Respuesta 3 (TODO 2 y 3):** pon `produccion` en la versión 2 y levanta el servicio (`uvicorn servicio:app --port 8000`). ¿Qué versión dice `/salud`? Ahora mueve el alias a la versión 1 sin reiniciar uvicorn: ¿qué versión responde el servicio? ¿Y después de reiniciarlo?
 
-_(tu respuesta)_
+>
+> Al asignar el alias `produccion` a la versión 2 e iniciar Uvicorn, `/salud` indica que el servicio utiliza la versión 2.
+>
+> Si cambio el alias a la versión 1 sin reiniciar Uvicorn, el servicio continúa utilizando la versión 2, porque el modelo ya está cargado en memoria.
+>
+> Después de reiniciar Uvicorn, el servicio carga nuevamente el modelo desde MLflow y comienza a utilizar la versión 1.
+>
+> Esto demuestra que cambiar el alias en MLflow no actualiza automáticamente un modelo que ya está cargado en el servicio.
+
 
 **Respuesta 4 (TODO 4):** las pruebas usan un modelo de prueba y una versión inventada, `"7"`, sin servidor de MLflow. ¿Qué prueba falla antes del `TODO 4`, y qué comprueba que el `/salud` no comprobaba?
 
-_(tu respuesta)_
+>
+> Antes del TODO 4, la prueba `test_cada_prediccion_dice_que_version_la_calculo` falló porque la respuesta de `/predecir` todavía no incluye `version_modelo`.
+>
+> A diferencia de `/salud`, que indica qué versión tiene cargada el servicio, esta prueba comprueba que cada predicción incluya la versión exacta del modelo que la calculó.
+>
+> Esto permite mantener la trazabilidad de las predicciones y saber qué modelo produjo cada resultado.
 
-**Lo que respondió el servicio:**
+> **Lo que respondió el servicio**
+>
+> - **Versión 2 (8 neuronas):** tarifa estimada de $70.03, con `version_modelo = "2"`.
+> - **Versión 1 (64 neuronas):** tarifa estimada de $69.95, con `version_modelo = "1"`.
+>
+> Ambas predicciones utilizan los mismos datos del viaje de Midtown al aeropuerto, pero pueden producir tarifas diferentes porque corresponden a modelos entrenados con distintas arquitecturas.
 
-_(anota la tarifa del viaje de Midtown al aeropuerto con la versión 2 y con la versión 1, y qué dijo `version_modelo` en cada caso)_
 
 ## Durante el ConcepTest
 
@@ -81,15 +109,28 @@ Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). El eq
 
 **Respuesta 1:** ¿qué versión quedó en producción, y por qué no la última que se registró?
 
-_(tu respuesta)_
+>
+> La versión 2 quedó en producción porque cumplió la regla de mejorar el recall respecto al modelo anterior, utilizando el umbral de 0.10.
+>
+> La versión 3, aunque fue la última registrada, fue rechazada porque no mejoró el recall de la versión que estaba en producción.
+>
+> Esto demuestra que no siempre se utiliza el modelo más reciente, sino el que cumple los criterios de evaluación establecidos.
 
 **Respuesta 2:** la regresión logística muy regularizada tiene la mayor precisión de las tres. ¿Por qué la regla la rechazó? ¿Qué tendría que cambiar en la regla si la empresa decide que las falsas alarmas cuestan más que los fraudes no detectados?
 
-_(tu respuesta)_
+>
+> La regresión logística muy regularizada fue rechazada porque, aunque tenía la mayor precisión (precision), no mejoraba el recall, que era la métrica utilizada para decidir qué modelo pasaba a producción.
+>
+> Si las falsas alarmas fueran más costosas, cambiaría la regla para considerar la precision y los costos de falsos positivos y falsos negativos. También revisaría si el umbral de 0.10 sigue siendo adecuado.
 
 **Respuesta 3:** abre el modelo `fraude-pagos` en la interfaz de MLflow (puerto 5050, pestaña **Models**). Si dentro de un mes alguien pregunta por qué la versión 3 nunca llegó a producción, ¿dónde está la respuesta?
 
-_(tu respuesta)_
+>
+> La explicación está guardada en MLflow, dentro de Models → fraude-pagos → Version 3.
+>
+> En las etiquetas (tags) aparece `validacion: rechazada` y `comparada_con: 2`.
+>
+> Esto permite saber que la versión 3 fue evaluada frente a la versión 2 y no fue aprobada para producción. Las métricas de evaluación permiten revisar el resultado que justificó esa decisión.
 
 **Si terminas antes:** vuelve a correr `python ciclo_fraude.py`. ¿Cuántas versiones hay ahora, y cuál está en producción? ¿Es lo que esperabas?
 
@@ -131,4 +172,9 @@ _(tu respuesta)_
 
 Tu servicio responde en unos milisegundos, `/salud` dice que todo está bien, y cada tarifa dice qué versión la calculó. ¿Qué le pasa a un modelo que responde rápido pero cada vez peor? ¿Cómo te enterarías?
 
-_(tu respuesta)_
+>
+> Aunque el servicio responda rápido y `/salud` indique que funciona correctamente, el modelo puede estar perdiendo precisión debido a cambios en los datos o en los patrones de comportamiento de los usuarios (*data drift* y *concept drift*).
+>
+> Para detectarlo, monitorearía continuamente sus predicciones y compararía las tarifas estimadas con las tarifas reales, utilizando métricas como el MAE. También revisaría si cambian las características de los viajes.
+>
+> Si el error aumenta, se podrían generar alertas y evaluar si es necesario reentrenar el modelo o volver a una versión anterior.

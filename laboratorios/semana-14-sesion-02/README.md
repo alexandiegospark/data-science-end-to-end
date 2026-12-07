@@ -16,19 +16,28 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué hay que saber de la audiencia antes de preparar la presentación? ¿Qué recomienda hacer con la jerga técnica?**
 
-_(tu respuesta)_
+>
+> Antes de preparar una presentación, debemos conocer el nivel de conocimiento técnico de la audiencia, sus intereses y qué información necesita para tomar decisiones.
+>
+> El artículo recomienda evitar la jerga técnica innecesaria, utilizar un lenguaje claro y explicar los conceptos complejos mediante ejemplos o analogías.
 
 **¿Qué lugar le da el artículo a las limitaciones y a la incertidumbre de los resultados?**
-
-_(tu respuesta)_
+>
+> El artículo destaca que debemos ser transparentes sobre las limitaciones, los supuestos y la incertidumbre de los resultados.
+>
+> No debemos presentar las predicciones como si fueran completamente seguras. Es importante explicar qué tan confiables son, qué limitaciones tiene el modelo y cómo podrían afectar las decisiones.
 
 ## Pregunta de apertura
 
 ¿Qué cambia entre explicarle tu proyecto a otro científico de datos y a quien paga la factura? Escribe la primera oración que le dirías a cada uno.
 
-_(la primera oración para un científico de datos)_
+> **Primera oración para un científico de datos:**
+>
+> "Desarrollamos un servicio de predicción de tarifas con modelos versionados y monitoreo mediante métricas como MAE, PSI y latencia p95 para evaluar su desempeño y detectar posibles problemas".
 
-_(la primera oración para quien paga)_
+> **Primera oración para quien paga:**
+>
+> "Nuestro sistema permite estimar las tarifas de los viajes y detectar cuándo las predicciones dejan de ser confiables, facilitando decisiones oportunas y reduciendo el riesgo de utilizar estimaciones incorrectas".
 
 ## Ejercicio 1: noviembre, para dos audiencias
 
@@ -40,25 +49,49 @@ python graficos_tarifa.py
 
 **Respuesta 1 (TODO 1):** el MAE pasó de 1.18 a 4.29. Antes de calcularlo: ¿qué número de la tabla le dirías a la gerente de operaciones, que nunca oyó hablar del MAE?
 
-_(tu respuesta)_
+>
+> Le diría a la gerente que, desde la semana del 16 de noviembre, el 47.1% de los pasajeros pagó más de un 20% sobre la tarifa estimada, frente al 2.7% de la primera semana.
+>
+> Este porcentaje es más comprensible que el MAE porque muestra directamente cuántos pasajeros reciben una estimación considerablemente inferior al cobro real.
 
 **Respuesta 2 (TODO 2 y 3):** los dos gráficos usan los mismos viajes. Haz una lista de todo lo que cambia entre uno y otro: la métrica, el título, la cantidad de series, los colores.
 
-_(tu respuesta)_
+>
+> Los dos gráficos utilizan los mismos datos, pero presentan la información de manera diferente según la audiencia.
+>
+> | Elemento | Gráfico técnico | Gráfico ejecutivo |
+> |---|---|---|
+> | Métrica | MAE en dólares | Porcentaje de pasajeros que pagan más de un 20% sobre lo estimado |
+> | Título | El MAE aumenta desde el 16/11 en los viajes por taxímetro | Desde el 16/11, más pasajeros pagan más de un 20% sobre la tarifa estimada |
+> | Series | Dos: taxímetro y tarifa fija, más la referencia del MAE | Una serie: porcentaje de pasajeros afectados |
+> | Colores | Azul para taxímetro, naranja para tarifa fija y gris para la referencia | Gris azulado antes del 16/11 y rojo desde el 16/11 |
+>
+> El gráfico técnico permite analizar dónde se concentra el deterioro del modelo, mientras que el ejecutivo comunica directamente cómo afecta a los pasajeros.
 
 **Respuesta 3:** escribe las dos diapositivas. Cada una tiene un título que es una oración completa, el gráfico y como máximo cuatro líneas.
 
-**Diapositiva técnica** (para el equipo de datos):
-
-_(título)_
-
-_(hasta cuatro líneas: qué se midió, cómo, qué se concluye, qué limitación tiene)_
-
-**Diapositiva ejecutiva** (para la gerente de operaciones):
-
-_(título)_
-
-_(hasta cuatro líneas: qué pasó, qué cuesta, qué recomiendan, qué necesitan de ella)_
+>
+> **Diapositiva técnica — Equipo de Ciencia de Datos**
+>
+> **Título: El error del modelo aumentó desde el 16 de noviembre, principalmente en los viajes por taxímetro.**
+>
+> ![Gráfico técnico](./starter/ejercicio1/grafico_tecnico.png)
+>
+> - Se calculó el MAE semanal por tipo de tarifa utilizando 1156 viajes de noviembre.
+> - El MAE general aumentó de 1.179 a 4.292 USD entre las semanas del 02/11 y el 16/11.
+> - El deterioro se concentra en los viajes por taxímetro, mientras que las tarifas fijas mantienen errores menores.
+> - Los resultados evidencian una pérdida de precisión, pero no permiten confirmar su causa.
+>
+> **Diapositiva ejecutiva — Gerente de Operaciones**
+>
+> **Título: Desde el 16 de noviembre, casi la mitad de los pasajeros paga más de un 20% sobre la tarifa estimada.**
+>
+> ![Gráfico ejecutivo](./starter/ejercicio1/grafico_ejecutivo.png)
+>
+> - Los pasajeros afectados aumentaron del 2.7% al 47.1%.
+> - La diferencia entre lo estimado y lo cobrado puede generar reclamos, aunque su costo económico todavía no está cuantificado.
+> - Recomendamos investigar el cambio tarifario y actualizar el modelo si corresponde.
+> - Necesitamos que operaciones confirme posibles cambios de tarifas y autorice las acciones correctivas.
 
 ## Durante el ConcepTest
 
@@ -80,15 +113,37 @@ Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). El re
 
 **Respuesta 1:** ¿qué oración te dio el paso 4? ¿Qué le falta para que la gerente pueda decidir algo?
 
-_(tu respuesta)_
+>
+> El programa generó la siguiente oración:
+>
+> "La semana del 2026-11-16, el fraude que no detectamos y las revisiones costaron 2359 dólares, 2.7 veces una semana normal".
+>
+> Aunque comunica el problema y su costo, le falta una recomendación concreta, indicar qué decisión necesita tomar la gerente y explicar los riesgos de no actuar.
+
 
 **Respuesta 2:** escribe el mensaje ejecutivo completo, en cinco oraciones como máximo: qué pasó, cuánto cuesta, qué recomiendan, qué necesitan y qué riesgo queda.
 
-_(tu mensaje)_
+>
+> Durante la semana del 16 de noviembre, el costo estimado de los fraudes no detectados y las revisiones aumentó a $2,359, frente a los $867 de una semana normal.
+>
+> Esto representa $1,492 adicionales por semana y aproximadamente $5,968 adicionales si la situación continúa durante cuatro semanas.
+>
+> Recomendamos investigar la caída en la detección de fraudes y evaluar ajustes al modelo.
+>
+> Necesitamos autorización para realizar estas evaluaciones y aplicar las correcciones necesarias.
+>
+> Si no actuamos, podrían continuar las pérdidas por fraudes no detectados; además, estos costos son estimaciones basadas en los supuestos del ejercicio.
 
 **Respuesta 3:** el costo de 40 dólares por fraude no detectado es una suposición de la Semana 11. ¿Dónde lo dirías, en el mensaje ejecutivo o en el técnico? ¿Qué pasa con tu recomendación si el costo real fuera la mitad?
 
-_(tu respuesta)_
+>
+> Mencionaría el costo de $40 por fraude no detectado en el mensaje técnico, explicando que es un supuesto utilizado para calcular las pérdidas. También aclararía brevemente esta incertidumbre en el mensaje ejecutivo, porque influye en la decisión.
+>
+> Si el costo real fuera la mitad ($20), el costo de la semana del 16 de noviembre disminuiría de $2,359 a $1,259, mientras que el de una semana normal bajaría de $867 a $507.
+>
+> La diferencia sería de $752 adicionales por semana, equivalentes a $3,008 en cuatro semanas.
+>
+> Aunque el impacto económico sería menor, mantendría la recomendación de investigar y corregir el deterioro del modelo, porque los fraudes no detectados siguen generando pérdidas.
 
 ## Ejercicio 3: los resultados de tu proyecto, dos veces
 
@@ -118,4 +173,11 @@ _(tu respuesta)_
 
 Hoy escribiste "qué no hace el modelo" en una diapositiva. Ahora imagina que sí lo hace mal: ¿bajo qué condición apagarías el modelo de tu proyecto, y quién tendría que enterarse?
 
-_(tu respuesta)_
+>
+> Apagaría temporalmente el modelo si el monitoreo muestra un deterioro sostenido de su desempeño y sus predicciones comienzan a generar errores importantes que afectan las decisiones del negocio.
+>
+> En ese caso, volvería a una versión anterior confiable o al método tradicional mientras investigamos y corregimos el problema.
+>
+> Deberían ser informados el equipo de Ciencia de Datos, los responsables de operaciones y la gerencia, porque la decisión tiene consecuencias tanto técnicas como económicas.
+>
+> Además, documentaría las razones de la suspensión y las condiciones necesarias para volver a utilizar el modelo.

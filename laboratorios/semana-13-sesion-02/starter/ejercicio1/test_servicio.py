@@ -58,3 +58,29 @@ def test_metricas_cuentan_peticiones_y_errores(cliente):
     assert resumen["errores_validacion"] == 1
     assert resumen["errores_servidor"] == 0
     assert resumen["latencia_p95_ms"] > 0
+
+
+def test_metricas_sin_predicciones(cliente):
+    resumen = cliente.get("/metricas").json()
+    assert resumen == {
+        "peticiones": 0,
+        "errores_validacion": 0,
+        "errores_servidor": 0,
+        "latencia_p50_ms": None,
+        "latencia_p95_ms": None,
+    }
+
+
+def test_metricas_registran_fallo_del_modelo(cliente, monkeypatch):
+    def fallar(datos):
+        raise RuntimeError("Fallo del modelo")
+
+    monkeypatch.setattr(servicio.modelo, "predict", fallar)
+    with TestClient(servicio.app, raise_server_exceptions=False) as cliente_con_error:
+        respuesta = cliente_con_error.post("/predecir", json=VIAJE)
+        assert respuesta.status_code == 500
+        resumen = cliente_con_error.get("/metricas").json()
+    assert resumen["peticiones"] == 1
+    assert resumen["errores_servidor"] == 1
+    assert resumen["errores_validacion"] == 0
+    assert resumen["latencia_p95_ms"] > 0

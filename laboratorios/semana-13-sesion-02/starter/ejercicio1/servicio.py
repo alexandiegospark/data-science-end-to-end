@@ -13,6 +13,7 @@ import os
 import time
 import uuid
 from datetime import datetime
+from threading import Lock
 
 import joblib
 import numpy as np
@@ -40,12 +41,15 @@ class Metricas:
     cada peticion a /predecir."""
 
     def __init__(self):
+        # PROTEGER LA CONCURRENCIA OJO. TRANSPORTE EN TIEMPO REAL
+        self._lock = Lock()
         self.latencias_ms = []
         self.codigos = []
 
     def registrar(self, latencia_ms, codigo):
-        self.latencias_ms.append(latencia_ms)
-        self.codigos.append(codigo)
+        with self._lock:
+            self.latencias_ms.append(latencia_ms)
+            self.codigos.append(codigo)
 
     def resumen(self):
         # TODO 2: devuelve un diccionario con "peticiones" (cuantas hubo),
@@ -53,23 +57,61 @@ class Metricas:
         # (cuantas respondieron 500 o mas), y "latencia_p50_ms" y
         # "latencia_p95_ms" (np.percentile, redondeadas a 2 decimales).
         # Sin peticiones, las dos latencias son None.
-        return {}
+        with self._lock:
+            latencias = self.latencias_ms.copy()
+            codigos = self.codigos.copy()
+        p50 = p95 = None
+        if latencias:
+            p50 = round(float(np.percentile(latencias, 50)), 2)
+            p95 = round(float(np.percentile(latencias, 95)), 2)
+        errores_validacion = sum(codigo == 422 for codigo in codigos)
+        errores_servidor = sum(codigo >= 500 for codigo in codigos)
+
+        # CAPA DE METRICAS DE MONITOREO
+        return {
+            "peticiones": len(codigos),
+            "errores_validacion": errores_validacion,
+            "errores_servidor": errores_servidor,
+            "latencia_p50_ms": p50,
+            "latencia_p95_ms": p95,
+        }
 
 
 metricas = Metricas()
 app = FastAPI(title="Tarifa estimada de taxis")
 
 
+# TODA PETICION VA A CAPTURAR ESTA FUNCION SE EJECUTA APARTE EJECUCION DE PROCESO, UN PROCESOS PUEDE TENER MULTI HILOS
+# UNI PROCESO MULTI HILO (FASTAPI)
+# DECORADOR RAPER
+# QUE RUTA VOY A CAPTURAR LA DATA QUE YO NECESITO. EL END POINT ME IMPORTA AQUI PREDECIR
 @app.middleware("http")
 async def medir(request: Request, call_next):
     """Corre alrededor de cada peticion: lo que esta antes de call_next
     pasa antes de la ruta, y lo que esta despues, cuando ya hay respuesta."""
+    # QUE ES EL HEADER EL REQUEST
+    # LO QUE CONTINUE ADELANTE
+    # LANZZA EL HILO Y LO ESPERO QUE TERMINE
     if request.url.path != "/predecir":
         return await call_next(request)
     # TODO 1: toma el tiempo antes y despues de call_next con time.perf_counter(),
     # y registra en metricas la latencia en milisegundos y el codigo de la
     # respuesta (respuesta.status_code).
-    return await call_next(request)
+
+    # TIEMPO DE RESPUESTA DE LA RUTA, NO EL TIEMPO QUE ESTA VIAJANDO POR RED
+
+    inicio = time.perf_counter()
+
+    # DEBO ESPERAR QUE EL HILO TERMINE
+    codigo = 500
+    try:
+        resultado = await call_next(request)
+        codigo = resultado.status_code
+        return resultado
+    finally:
+        tiempo_respuesta = (time.perf_counter() - inicio) * 1000
+        # Guarde en tiempo real, lo que ya hice lo mando
+        metricas.registrar(tiempo_respuesta, codigo)
 
 
 class Viaje(BaseModel):
@@ -101,4 +143,20 @@ def predecir(viaje: Viaje):
     # json.dumps de un diccionario con id_prediccion, "momento"
     # (datetime.now().isoformat()), version_modelo, los campos del viaje
     # (viaje.model_dump(mode="json")) y "tarifa_estimada".
+
+    #TENER TRASAVILIDAD DE LA PREDICCION Y LUEGO CONECTARLO CON LA VERDAD
+
+    registro_prediccion = {
+        # Lo propago por la respuesta y algo pasa con la verdad
+        "id_prediccion": id_prediccion,
+        "momento": datetime.now().isoformat(),
+        "version_modelo": version_modelo,
+        # Contrato de datos. Me regresa en string. Lo guardo en una base de dato
+        **viaje.model_dump(mode="json"),
+        "tarifa_estimada": tarifa,
+    }
+
+    with open(RUTA_REGISTRO, "a") as archivo:
+        archivo.write(json.dumps(registro_prediccion) + "\n")
+
     return {"id_prediccion": id_prediccion, "tarifa_estimada": tarifa, "version_modelo": version_modelo}
