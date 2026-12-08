@@ -16,17 +16,39 @@ A partir de la lectura previa:
 
 **¿En qué fases divide el artículo la vida de un modelo? ¿Qué dice sobre cuándo hay que retirarlo y qué hay que hacer al retirarlo?**
 
-_(tu respuesta)_
+>
+> El artículo divide el ciclo de vida de un modelo en cinco fases:
+>
+> 1. Desarrollo y entrenamiento.
+> 2. Evaluación y pruebas.
+> 3. Despliegue y monitoreo.
+> 4. Mantenimiento y mejora continua.
+> 5. Retiro y desactivación.
+>
+> El modelo debe retirarse cuando queda obsoleto o deja de cumplir las regulaciones aplicables.
+>
+> Al retirarlo, se deben documentar las razones, gestionar adecuadamente la conservación o eliminación de los datos y mantener los registros necesarios para futuras auditorías.
 
 **El artículo dice que un modelo se retira cuando queda obsoleto o deja de cumplir una norma. ¿Alcanza eso para decidir, un lunes cualquiera, si el modelo de tu proyecto se apaga?**
 
-_(tu respuesta)_
+>
+> No, esos criterios son generales y no son suficientes para decidir cuándo apagar un modelo durante su operación.
+>
+> También necesitamos definir condiciones medibles, como un deterioro sostenido del desempeño, errores que superen un umbral establecido o riesgos importantes para el negocio.
+>
+> Estas condiciones deben permitir decidir cuándo investigar, actualizar o suspender temporalmente el modelo, sin esperar a que quede definitivamente obsoleto.
 
 ## Pregunta de apertura
 
 La sesión pasada te pregunté bajo qué condición apagarías el modelo de tu proyecto, y quién tendría que enterarse. Escribe tu respuesta de entonces, o la de hoy si cambió.
 
-_(tu respuesta)_
+>
+> Apagaría temporalmente el modelo si el monitoreo muestra un deterioro sostenido de su desempeño y sus predicciones generan errores importantes que afectan las decisiones del negocio.
+>
+> En ese caso, utilizaría una versión anterior confiable o el método tradicional mientras investigamos y corregimos el problema.
+>
+> Deberían ser informados el equipo de Ciencia de Datos, los responsables de operaciones y la gerencia, porque la suspensión tiene consecuencias técnicas y económicas.
+>
 
 ## Ejercicio 1: el criterio de la tarifa, en código
 
@@ -38,15 +60,33 @@ python criterio_retirada.py
 
 **Respuesta 1 (TODO 1 y 2):** el 47% de los pasajeros pagó más de 20% sobre lo estimado en la semana del 16 de noviembre. ¿Apagarías el modelo esa misma semana, o esperarías a la siguiente? ¿Qué pierdes en cada caso?
 
-_(tu respuesta)_
+>
+> Según el criterio establecido, no apagaría el modelo inmediatamente el 16 de noviembre, sino que primero intentaría ajustarlo. Esa semana, el 47.1% de los pasajeros pagó más de un 20% sobre la tarifa estimada, superando el umbral del 25%.
+>
+> Apagarlo inmediatamente permitiría evitar más estimaciones incorrectas, pero también podría interrumpir el servicio por un deterioro temporal.
+>
+> Esperar hasta la siguiente semana permite comprobar si el problema persiste, aunque implica que más pasajeros podrían recibir estimaciones incorrectas. Como el 23 de noviembre el porcentaje continuó elevado (46.4%), el criterio indica retirar el modelo.
 
 **Respuesta 2 (TODO 3):** antes del aumento del 16 de noviembre, el modelo parecía funcionar: solo 4.4% de los pasajeros pagaba más de 20% sobre lo estimado. ¿Crees que eso vale igual para todas las zonas de origen? ¿Cuál esperas que esté peor, y por qué?
 
-_(tu respuesta)_
+>
+> No necesariamente. Aunque antes del 16 de noviembre solo el 4.4% de los pasajeros pagaba más de un 20% sobre lo estimado, este promedio podía ocultar diferencias entre zonas.
+>
+> Esperaría que las zonas con menos representación en el entrenamiento o con características particulares de sus viajes presentaran mayores errores.
+>
+> Los resultados mostraron que Harlem tenía un 10.3% de pasajeros afectados en 39 viajes, más del doble del promedio general (4.4%). Por eso, esta zona requiere una revisión específica, aunque el desempeño general del modelo pareciera aceptable.
+
 
 **Respuesta 3 (TODO 4):** la tabla final dice `ajustar` en la semana del 16 y `retirar` en la del 23. ¿Qué tiene que pasar el día que el script dice `retirar`? ¿Qué ve el pasajero en la app a partir de ese momento?
 
-_(tu respuesta)_
+>
+> Cuando el script indica `retirar` en la semana del 23 de noviembre, el equipo debe desactivar el modelo de producción para evitar que continúe generando estimaciones poco confiables.
+>
+> Se debe informar al equipo de Ciencia de Datos, a operaciones y a los responsables del servicio, además de investigar las causas del deterioro.
+>
+> A partir de ese momento, el pasajero debería recibir una estimación calculada mediante una versión anterior validada o un método alternativo confiable. Si no existe una alternativa segura, la aplicación debería indicar que la estimación no está disponible temporalmente, en lugar de mostrar una tarifa potencialmente incorrecta.
+>
+> El modelo solo debería regresar a producción después de corregir el problema y verificar que cumple nuevamente los criterios de desempeño establecidos.
 
 ## Durante el ConcepTest
 
@@ -68,15 +108,36 @@ Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). Los p
 
 **Respuesta 1:** ¿qué decisión te dio la semana del 23 de noviembre? ¿Por qué el script no la juzga todavía, si su recall ya está calculado?
 
-_(tu respuesta)_
+>
+> En la semana del 23 de noviembre, el script indicó `esperar`, aunque el recall fue de 0.394 y el costo estimado alcanzó los $1,717.
+>
+> Esto ocurre porque, al 14 de diciembre, esa semana todavía no se considera madura debido al retraso en la confirmación de los contracargos.
+>
+> Aunque existen señales de deterioro, todavía no hay información suficientemente completa para tomar una decisión definitiva de ajuste o retirada.
 
 **Respuesta 2:** ¿qué origen de tarjeta te salió para revisar? Ponlo en la unidad de quien paga: de cada 100 compras legítimas de ese grupo, ¿a cuántas el sistema las manda a revisión? ¿Y en el total?
 
-_(tu respuesta)_
+>
+> El grupo que requiere revisión es el de las tarjetas extranjeras.
+>
+> Antes del 16 de noviembre, de cada 100 compras legítimas realizadas con tarjetas extranjeras, aproximadamente 10 eran enviadas a revisión incorrectamente (9.8%).
+>
+> En comparación, en el total de pagos legítimos, aproximadamente 3 o 4 de cada 100 eran enviados a revisión incorrectamente (3.5%).
+>
+> Esto significa que las tarjetas extranjeras presentan una tasa de falsas alarmas aproximadamente 2.8 veces mayor que el promedio general, por lo que requieren una investigación específica.
 
 **Respuesta 3:** ese grupo aparece en las semanas en que el modelo funcionaba bien: el recall era 0.77 y 0.74. ¿Ajustar, retirar o seguir igual? ¿Quién tendría que decidirlo, y qué necesita saber?
 
-_(tu respuesta)_
+>
+> Recomendaría investigar y ajustar el modelo para reducir las falsas alarmas en las tarjetas extranjeras, pero no retirarlo inmediatamente.
+>
+> Aunque el recall general era relativamente bueno (0.767 y 0.736), este resultado ocultaba que las tarjetas extranjeras recibían más revisiones incorrectas que el promedio.
+>
+> La decisión debería involucrar al equipo de Ciencia de Datos, operaciones y los responsables de riesgos.
+>
+> Para decidir, necesitarían conocer la cantidad de clientes afectados, el costo de las revisiones innecesarias y cómo un posible ajuste afectaría la capacidad del modelo para detectar fraudes.
+>
+> Antes de aplicar cambios, verificaría que la reducción de falsas alarmas no provoque un aumento importante de los fraudes no detectados.
 
 **Si terminas antes:** cambia `HOY` a `"2026-12-21"` y corre de nuevo. ¿Qué cambia en la semana del 23, y por qué una semana de espera cambió la decisión?
 
