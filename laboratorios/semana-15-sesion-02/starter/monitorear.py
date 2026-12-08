@@ -38,7 +38,10 @@ def psi(referencia, actual):
     """El PSI entre dos listas de proporciones, con MINIMO en las casillas
     vacias."""
     # TODO 11: la misma funcion de la Semana 14, Sesion 1.
-    return 0.0
+    referencia = np.clip(referencia, MINIMO, None)
+    actual = np.clip(actual, MINIMO, None)
+
+    return np.sum((actual - referencia) * np.log(actual / referencia))
 
 
 def resumen_mensual(puntuadas, umbral, cortes, referencia):
@@ -66,9 +69,22 @@ def con_decision(resumen, recall_validacion):
     lead_time pasa UMBRAL_PSI o el recall baja de CAIDA_RECALL veces el de
     validacion; si no, "mantener"."""
     resumen = resumen.copy()
-    # Dos condiciones booleanas y dos np.where anidados, en orden de
-    # prioridad, como en la Semana 15, Sesion 1.
-    resumen["decision"] = "mantener"
+
+    retirar = (
+        resumen["costo_modelo"] >= resumen["costo_sin_modelo"]
+    )
+
+    ajustar = (
+        (resumen["psi_lead_time"] > UMBRAL_PSI)
+        | (resumen["recall"] < CAIDA_RECALL * recall_validacion)
+    )
+
+    resumen["decision"] = np.where(
+        retirar,
+        "retirar",
+        np.where(ajustar, "ajustar", "mantener")
+    )
+
     return resumen
 
 
@@ -84,7 +100,31 @@ def reubicados_por_grupo(puntuadas):
     # Agrupa por mes y grupo, con unstack() deja un grupo por columna, y
     # nombra las columnas como dice el docstring (tabla.columns se puede
     # reemplazar por una lista). Despues, la columna revisar.
-    tabla = pd.DataFrame({"mes": sorted(llegaron["mes"].unique())})
+    agrupadas = llegaron.groupby(["mes", "grupo"])["sobrevender"]
+
+    reservas = agrupadas.size().unstack(fill_value=0)
+    reservas = reservas.reindex(
+        columns=["Portugal", "resto"], fill_value=0
+    )
+
+    tasas = agrupadas.mean().unstack()
+    tasas = tasas.reindex(
+        columns=["Portugal", "resto"]
+    ).round(3)
+
+    tabla = pd.DataFrame({
+        "reservas_Portugal": reservas["Portugal"],
+        "reservas_resto": reservas["resto"],
+        "tasa_Portugal": tasas["Portugal"],
+        "tasa_resto": tasas["resto"]
+    }).reset_index()
+
+    tabla["revisar"] = (
+        (tabla["reservas_Portugal"] >= MINIMO_GRUPO)
+        & (tabla["reservas_resto"] >= MINIMO_GRUPO)
+        & (tabla["tasa_Portugal"] > VECES_GRUPO * tabla["tasa_resto"])
+    )
+
     return tabla
 
 

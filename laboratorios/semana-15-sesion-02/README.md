@@ -50,14 +50,14 @@ Son seis etapas. En cada una completas los `TODO` del archivo que dice la tabla,
 python cargar.py
 ```
 
-- [ ] Corrí `cargar.py` sin resolver y leí el período provisional.
-- [ ] TODO 1: el período sale de `arrival_date`.
-- [ ] TODO 2: el resumen por período muestra reservas, tasa de cancelación y fechas.
-- [ ] `comprobar.py` dice `Etapa 1: OK`.
+- [SI] Corrí `cargar.py` sin resolver y leí el período provisional.
+- [SI] TODO 1: el período sale de `arrival_date`.
+- [SI] TODO 2: el resumen por período muestra reservas, tasa de cancelación y fechas.
+- [SI] `comprobar.py` dice `Etapa 1: OK`.
 
 **Respuesta 1 (TODO 1 y 2):** con el período provisional, ¿desde qué fecha empezaba la validación? Si el modelo se usa por primera vez en enero de 2017, ¿qué sabría al entrenar que ese día todavía no existe?
 
-_(tu respuesta)_
+> Con el período provisional, la validación comenzaba el 1 de julio de 2015. El entrenamiento incluía reservas con fechas de llegada hasta el 30 de abril de 2017. Si el modelo se utiliza por primera vez en enero de 2017, estaría aprendiendo de reservas futuras y de sus resultados de cancelación, información que todavía no estaría completamente disponible. Esto genera una fuga de información temporal y puede producir una evaluación poco realista del modelo.
 
 ## Etapa 2: entrenar y elegir
 
@@ -67,19 +67,19 @@ _(tu respuesta)_
 python entrenar.py
 ```
 
-- [ ] TODO 3: `mejor_umbral` devuelve el umbral de menor costo.
-- [ ] TODO 4: cada corrida guarda sus métricas y el pipeline como artefacto `modelo`.
-- [ ] Corrí `entrenar.py` y leí el costo de los dos modelos.
-- [ ] TODO 5 (`hotel.py`): quité la columna que no se conoce al puntuar, y volví a correr `entrenar.py`.
-- [ ] `comprobar.py` dice `Etapa 2: OK`.
+- [SI] TODO 3: `mejor_umbral` devuelve el umbral de menor costo.
+- [SI] TODO 4: cada corrida guarda sus métricas y el pipeline como artefacto `modelo`.
+- [SI] Corrí `entrenar.py` y leí el costo de los dos modelos.
+- [SI] TODO 5 (`hotel.py`): quité la columna que no se conoce al puntuar, y volví a correr `entrenar.py`.
+- [SI] `comprobar.py` dice `Etapa 2: OK`.
 
 **Respuesta 2 (antes del TODO 5):** costo 0 y recall 1.0 en los dos modelos. ¿Qué columna lo explica? ¿Qué día se conoce su valor?
 
-_(tu respuesta)_
+> La columna reservation_status explica los resultados perfectos de ambos modelos, debido a que contiene el estado final de la reserva. Su valor definitivo se conoce cuando se cancela la reserva, cuando el huésped no se presenta o cuando termina su estancia. Por tanto, utilizar esta variable para predecir cancelaciones genera una fuga de información, ya que el modelo accede a información que no necesariamente estaría disponible al momento de tomar la decisión de sobrevender.
 
 **Respuesta 3 (después del TODO 5):** ¿qué modelo gana, con qué umbral y qué costo? ¿Cuánto ahorra, en euros y en porcentaje, frente a no sobrevender nunca?
 
-_(tu respuesta)_
+> El modelo ganador es Random Forest, con un umbral de 0,50 y un costo de validación de 421.900 euros. Frente a no sobrevender ninguna habitación, cuyo costo es de 673.600 euros, el modelo genera un ahorro estimado de 251.700 euros, equivalente al 37,37 %. Aunque presenta una precisión ligeramente inferior a la regresión logística, consigue un mayor recall y un menor costo económico, por lo que resulta más conveniente para el negocio.
 
 ## Etapa 3: registrar
 
@@ -89,14 +89,14 @@ _(tu respuesta)_
 python registrar.py
 ```
 
-- [ ] TODO 6: las corridas quedan ordenadas por `metrics.costo_validacion`.
-- [ ] TODO 7: la versión nueva tiene el alias `produccion`.
-- [ ] Vi la versión, su etiqueta `umbral` y su corrida en la pestaña **Models** de MLflow.
-- [ ] `comprobar.py` dice `Etapa 3: OK`.
+- [SI] TODO 6: las corridas quedan ordenadas por `metrics.costo_validacion`.
+- [SI] TODO 7: la versión nueva tiene el alias `produccion`.
+- [SI] Vi la versión, su etiqueta `umbral` y su corrida en la pestaña **Models** de MLflow.
+- [SI] `comprobar.py` dice `Etapa 3: OK`.
 
 **Respuesta 4:** en MLflow, el experimento tiene también las corridas con costo 0. ¿Por qué `registrar.py` no eligió una de ellas? Si alguien pregunta dentro de un mes con qué columnas se entrenó el modelo de `produccion`, ¿dónde lo ves?
 
-_(tu respuesta)_
+> registrar.py no eligió las corridas con costo cero porque únicamente considera las corridas de la última ejecución de entrenar.py, en la que se eliminó la variable que generaba fuga de información. Luego, selecciona la corrida con el menor costo de validación. Las columnas utilizadas durante el entrenamiento pueden consultarse en MLflow, accediendo a la versión asociada al alias produccion, siguiendo su corrida de origen y revisando el parámetro columnas.
 
 ## Etapa 4: puntuar la semana
 
@@ -107,18 +107,18 @@ python puntuar_semana.py 2017-08-07
 pytest -v
 ```
 
-- [ ] TODO 8: la consulta trae las llegadas del lunes al domingo.
-- [ ] TODO 9: `puntuar` devuelve las cinco columnas del docstring.
-- [ ] TODO 10: `test_sobrevender_sigue_al_umbral` tiene sus `assert`, y `pytest -v` pasa.
-- [ ] `comprobar.py` dice `Etapa 4: OK`.
+- [SI] TODO 8: la consulta trae las llegadas del lunes al domingo.
+- [SI] TODO 9: `puntuar` devuelve las cinco columnas del docstring.
+- [SI] TODO 10: `test_sobrevender_sigue_al_umbral` tiene sus `assert`, y `pytest -v` pasa.
+- [SI] `comprobar.py` dice `Etapa 4: OK`.
 
 **Respuesta 5:** ¿cuántas llegadas tiene la semana del 7 de agosto y cuántas se sobrevenden? Esta decisión se toma en lote, el lunes. ¿Qué tendría que pasar en el hotel para que hiciera falta puntuar cada reserva en línea, al momento de hacerla?
 
-_(tu respuesta)_
+> La semana del 7 de agosto tiene 1.089 reservas de llegada, de las cuales el modelo recomienda sobrevender 236, equivalentes al 21,67 %. Sería necesario puntuar cada reserva en línea si el hotel necesitara tomar decisiones de sobreventa inmediatamente al recibir nuevas reservas, en lugar de esperar al procesamiento semanal del lunes.
 
 **Respuesta 6 (TODO 10):** antes de escribir los `assert`, ¿qué decía `pytest` de `test_sobrevender_sigue_al_umbral`? ¿Por qué eso no prueba nada?
 
-_(tu respuesta)_
+> Antes de incorporar los assert, pytest indicaba que la prueba había pasado (PASSED). Sin embargo, la prueba únicamente ejecutaba la función sin verificar si las decisiones de sobreventa respetaban el umbral. Por tanto, podía aprobar incluso si los resultados eran incorrectos. Al incorporar los assert, se comprueba que con un umbral de 0,30 se sobrevenden las tres reservas y con un umbral de 0,40 no se sobrevende ninguna.
 
 ## Etapa 5: monitorear y decidir
 
@@ -128,22 +128,22 @@ _(tu respuesta)_
 python monitorear.py
 ```
 
-- [ ] TODO 11: `psi`, la misma función de la Semana 14, Sesión 1.
-- [ ] `con_decision`, sin `TODO`: sigue el docstring.
-- [ ] `reubicados_por_grupo`, sin `TODO`: sigue el docstring.
-- [ ] `comprobar.py` dice `Etapa 5: OK`.
+- [SI] TODO 11: `psi`, la misma función de la Semana 14, Sesión 1.
+- [SI] `con_decision`, sin `TODO`: sigue el docstring.
+- [SI] `reubicados_por_grupo`, sin `TODO`: sigue el docstring.
+- [SI] `comprobar.py` dice `Etapa 5: OK`.
 
 **Respuesta 7:** ¿qué meses dicen `ajustar`, y por cuál de las dos condiciones cada uno? ¿Algún mes dice `retirar`? ¿Qué significa eso en euros?
 
-_(tu respuesta)_
+> Julio requiere un ajuste porque su PSI de 0,308 supera el límite de 0,25 y su recall de 47,3 % es inferior al mínimo permitido de 49,351 %. Agosto requiere un ajuste únicamente por la disminución del recall al 43,6 %. Ningún mes requiere retirar el modelo, porque en todos genera un ahorro económico frente a no utilizarlo. Durante los cuatro meses de producción, el ahorro estimado acumulado es de 274.100 euros, equivalente al 30,46 %.
 
 **Respuesta 8:** el PSI compara cada mes contra todo el entrenamiento, que incluye eneros y febreros. ¿El PSI de julio mide deriva, o mide el verano? ¿Contra qué referencia compararías julio de 2017?
 
-_(tu respuesta)_
+> El PSI de julio detecta un cambio en la distribución de lead_time, pero no permite distinguir si corresponde a una deriva inesperada o a un comportamiento estacional propio del verano. Compararía julio de 2017 contra los datos históricos de julio de 2015 y julio de 2016, utilizando los mismos intervalos para ambas distribuciones. De esta manera, reduciría el efecto de la estacionalidad y podría identificar cambios más relevantes en el comportamiento de las reservas.
 
 **Respuesta 9:** ¿qué meses salen para revisar? De cada 100 huéspedes de Portugal que llegaron en julio, ¿a cuántos se reubicó? ¿Y del resto? `country` es una columna del modelo: ¿la dejarías? ¿Qué necesitas saber para decidirlo, y quién decide?
 
-_(tu respuesta)_
+> Julio y agosto requieren revisión. En julio, por cada 100 reservas no canceladas de Portugal, aproximadamente 12,6 resultarían en reubicación, frente a 8,8 del resto. No eliminaría inmediatamente la variable country, sino que evaluaría modelos con y sin ella para determinar su impacto en el desempeño económico y en las diferencias entre grupos. También investigaría las posibles causas de estas diferencias. La decisión final debería tomarse conjuntamente entre el equipo de Ciencia de Datos, la gerencia y los responsables de ética y cumplimiento.
 
 ## Etapa 6: comunicar
 
@@ -151,19 +151,19 @@ Con los números de `monitoreo.csv` y `reubicados.csv`, escribe lo que le diría
 
 **El título (la conclusión, en una oración):**
 
-_(tu respuesta)_
+> El modelo reduce los costos de sobreventa, pero requiere ajustes para mantener su desempeño y garantizar un trato equitativo a los huéspedes.
 
 **El número que la sostiene, en euros, con su supuesto:**
 
-_(tu respuesta)_
+> Entre mayo y agosto de 2017, el modelo generó un ahorro estimado de 274.100 euros, equivalente a una reducción del 30,46 % frente a no sobrevender ninguna habitación. Este resultado supone un costo de 200 euros por huésped reubicado y de 100 euros por habitación que queda vacía.
 
 **La limitación que tienen que conocer:**
 
-_(tu respuesta)_
+> Los ahorros corresponden a una simulación retrospectiva y no a beneficios financieros comprobados. Además, el modelo presenta una disminución del desempeño en julio y agosto, junto con mayores tasas de reubicación para los huéspedes de Portugal. Estas diferencias requieren investigación antes de atribuirlas a deriva conceptual o discriminación algorítmica.
 
 **El pedido (qué decisión necesitas de ellos):**
 
-_(tu respuesta)_
+> Solicito autorización para mantener el modelo de manera condicionada, revisar su umbral de decisión, evaluar su reentrenamiento con datos recientes e investigar las diferencias en las tasas de reubicación entre grupos antes de ampliar su utilización.
 
 ## Checklist final
 

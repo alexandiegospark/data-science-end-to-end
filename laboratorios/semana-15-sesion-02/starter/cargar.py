@@ -15,6 +15,7 @@ RUTA_DB = "hotel.duckdb"
 INICIO_VALIDACION = "2017-01-01"
 INICIO_PRODUCCION = "2017-05-01"
 
+#Abre la base de datos
 con = duckdb.connect(RUTA_DB)
 con.execute(f"CREATE OR REPLACE TABLE reservas AS SELECT * FROM read_parquet('{RUTA_DATOS}')")
 
@@ -24,7 +25,7 @@ con.execute(f"CREATE OR REPLACE TABLE reservas AS SELECT * FROM read_parquet('{R
 PERIODO = f"""
     CASE
         WHEN arrival_date >= DATE '{INICIO_PRODUCCION}' THEN 'produccion'
-        WHEN id_reserva % 5 = 0 THEN 'validacion'
+        WHEN arrival_date >= DATE '{INICIO_VALIDACION}' THEN 'validacion'
         ELSE 'entrenamiento'
     END
 """
@@ -47,7 +48,17 @@ FROM reservas
 # TODO 2: por periodo, la cantidad de reservas, la tasa de cancelacion
 # (redondeada a 3 decimales) y la primera y la ultima fecha de llegada,
 # ordenado por la primera fecha.
-resumen = con.execute("SELECT count(*) AS reservas FROM reservas_modelo").df()
+resumen = con.execute("""
+    SELECT
+        periodo,
+        COUNT(*) AS reservas,
+        ROUND(AVG(is_canceled), 3) AS tasa_cancelacion,
+        MIN(arrival_date) AS primera_fecha,
+        MAX(arrival_date) AS ultima_fecha
+    FROM reservas_modelo
+    GROUP BY periodo
+    ORDER BY primera_fecha
+""").df()
 
 print(f"{RUTA_DB}: {con.execute('SELECT count(*) FROM reservas').fetchone()[0]} reservas")
 print(resumen.to_string(index=False))
