@@ -108,7 +108,7 @@ En el paso 5 del notebook, para cada hallazgo: una celda de código con el núme
 
 **Ruta de tu notebook de exploración en tu fork:**
 
-_(tu respuesta)_
+> [`psets/proyecto/modelado/explorar_proyecto.ipynb`](../../psets/proyecto/modelado/explorar_proyecto.ipynb), sobre una muestra del 5 % de las filas de cada día de la OBT de Ecobici (`psets/proyecto/data/processed/obt_muestra.parquet`, generada con [`psets/proyecto/warehouse/exportar_obt.py`](../../psets/proyecto/warehouse/exportar_obt.py)).
 
 ## Antes de la próxima sesión
 

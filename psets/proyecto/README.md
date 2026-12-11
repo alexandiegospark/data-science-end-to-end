@@ -10,9 +10,20 @@
 
 | Fuente | Qué contiene | Cómo se obtiene | Dónde queda |
 |---|---|---|---|
-| [nombre de la fuente] | [qué filas y columnas trae, desde qué fecha] | [la URL, la API o el procedimiento exacto] | `data/raw/[archivo]` |
+| OBT del pipeline del PSet 2 ([repo](https://github.com/Dmt-155lbs/PSet2-Ecobici-Pipeline)) | `ECOBICI.OBT.OBT_ESTACION_VENTANA` en Snowflake: estación × día × franja de 15 min, 682 estaciones, 1-sep-2025 a 31-oct-2026 (27,9 M filas, 36 columnas: calendario, flujo, rezagos, inventario GBFS y objetivos `y_*`) | `warehouse/exportar_obt.py` exporta el 5 % de las filas de cada día (~1,4 M filas) | `data/processed/obt_muestra.parquet` (+ `obt_muestra.json` con la fuente) |
 
-Los datos no están en el repositorio. Para regenerarlos desde cero: [los comandos, en orden]. Se completa con el PSet 1.
+Los datos no están en el repositorio. Para regenerar la muestra, desde `psets/proyecto/warehouse/`:
+
+```
+# Opción A: desde Snowflake (credenciales SNOWFLAKE_* en psets/proyecto/.env, que no se sube)
+pip install "snowflake-connector-python[pandas]" python-dotenv
+python exportar_obt.py
+
+# Opción B: desde el cache data/obt.parquet del repo del PSet 3, sin tocar Snowflake
+python exportar_obt.py --desde-parquet <ruta>/PSet3-Ecobici-MLflow/data/obt.parquet
+```
+
+
 
 ## Cómo correr el pipeline de datos
 
