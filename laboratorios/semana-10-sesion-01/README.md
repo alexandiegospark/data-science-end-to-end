@@ -146,19 +146,19 @@ Una fila por modelo, con la métrica de tu proyecto en entrenamiento y en prueba
 
 **¿Cuál es tu línea base, y por qué esa y no otra?**
 
-_(tu respuesta)_
+> El **perfil estacional**: la demanda típica de cada estación ese día de la semana a esa hora, calculada solo con el entrenamiento. Es lo que haría hoy un operador sin modelo ("a las 8 en esta estación suelen salir tantas bicis") y la línea base de negocio del PSet 1, así que un modelo que no le gane no justifica su costo. Entrené también la mediana (`DummyRegressor`) y la persistencia ("la próxima hora igual que la hora previa"), pero son demasiado fáciles de superar: en octubre, el perfil tiene un MAE de 1,598, frente a 2,867 de la mediana y 2,168 de la persistencia.
 
 **¿Alguno de tus modelos se sobreajusta? Muestra la evidencia con números de tu tabla.**
 
-_(tu respuesta)_
+> Sí, el **random forest sin límites** (hojas de 1 fila): MAE de 1,121 en entrenamiento y 1,466 en prueba, una brecha de **0,345**, casi el triple que la de los demás modelos (0,12–0,16). Esa brecha común de los demás tiene dos causas: octubre es un mes algo más difícil (la mediana, que no memoriza nada, ya tiene 0,039) y el perfil estacional se calcula con las mismas filas del entrenamiento, con unas 11 filas por estación × día × hora, así que en entrenamiento "recuerda" en parte el objetivo. Por eso el propio perfil tiene la brecha más alta después del bosque (0,156). Se corrige calculándolo fuera de pliegue.
 
 **¿Qué regularización aplicaste (o por qué no hizo falta), y qué cambió en la tabla?**
 
-_(tu respuesta)_
+> En el **random forest**, hojas de al menos 50 filas (`min_samples_leaf=50`): la brecha bajó de 0,345 a **0,125**, el MAE en prueba mejoró un poco (de 1,466 a 1,460) y entrenó más rápido (de 26 a 20 segundos); a cambio, el costo 3:1 subió un poco (de 2,897 a 2,945). En **`Ridge`** no hizo falta: con 1,29 M de filas y 31 columnas no hay nada que memorizar. Entre `alpha` 0,01 y 100 el error en prueba no cambia (1,537), con 10.000 mejora apenas (1,534) y con 1.000.000 el modelo deja de aprender: la brecha baja a 0,065, pero porque el error sube en los dos lados (1,611 y 1,676).
 
 **¿Cuánto mejora tu mejor modelo a la línea base?**
 
-_(tu respuesta)_
+> El mejor es el **gradient boosting** (`HistGradientBoostingRegressor`): MAE de **1,443** en octubre frente a **1,598** del perfil estacional, un **9,7 % menos**. En la métrica de negocio, el costo 3:1 baja de 3,180 a 2,895 (**9 % menos**). Es la misma familia que el LightGBM que ganó en el PSet 3.
 
 ## Antes de la próxima sesión
 

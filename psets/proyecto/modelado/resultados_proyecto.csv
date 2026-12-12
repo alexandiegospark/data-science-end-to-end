@@ -1,0 +1,8 @@
+modelo,mae_entrenamiento,mae_prueba,brecha,costo_3a1_prueba,segundos
+mediana (dummy),2.828,2.8671,0.0391,6.8784,0.0
+persistencia,2.1483,2.1677,0.0194,4.3263,0.0
+perfil estacional (linea base),1.4414,1.5978,0.1564,3.1797,2.0
+ridge (alpha=1),1.4122,1.5369,0.1247,3.054,6.7
+random forest sin limites,1.1207,1.4661,0.3454,2.8973,25.1
+random forest (min_samples_leaf=50),1.3344,1.4596,0.1252,2.9446,20.9
+gradient boosting (hist),1.3201,1.4425,0.1225,2.8952,16.4
