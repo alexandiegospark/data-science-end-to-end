@@ -188,7 +188,9 @@ El archivo [`.github/workflows/pruebas.yml`](../../.github/workflows/pruebas.yml
 
 **Pega el enlace a la ejecución de GitHub Actions donde pasan tus pruebas:**
 
-_(tu respuesta)_
+> https://github.com/alexandiegospark/data-science-end-to-end/actions/runs/48927077470
+>
+> Es la ejecución del commit "Semana 12 Sesion 1: patron de despliegue y pruebas del pipeline (Ejercicio 3)": GitHub creó una máquina limpia con Python 3.11, instaló `requirements.txt` y corrió `pytest psets/proyecto`, con las 7 pruebas de [`psets/proyecto/modelado/test_pipeline_proyecto.py`](../../psets/proyecto/modelado/test_pipeline_proyecto.py) en verde. Las pruebas no leen `data/`, que en esa máquina no existe: arman sus propias filas a mano.
 
 **¿Qué patrón elegiste para tu proyecto, y qué número de latencia lo decide?**
 
@@ -196,7 +198,18 @@ _(tu respuesta)_
 
 **Rompe a propósito una de tus pruebas (cambia un valor esperado), haz push y mira qué pasa en GitHub. Después arréglala. ¿Qué te dijo GitHub, y dónde lo viste?**
 
-_(tu respuesta)_
+> Cambié el valor esperado de la prueba de la división: le pedí que el entrenamiento tuviera `[1.0, 2.0, 3.0]`, es decir, que incluyera la fila del 30 de septiembre, que el pipeline purga a propósito. Al hacer push, la ejecución quedó con una **✗ roja** en la pestaña **Actions** y junto al commit "Prueba rota a proposito" ([ejecución](https://github.com/alexandiegospark/data-science-end-to-end/actions/runs/48928642093/job/150485183843)). Entrando al trabajo **pytest**, en el paso **"Correr las pruebas de psets/proyecto"**, el registro decía:
+>
+> ```
+> psets/proyecto/modelado/test_pipeline_proyecto.py::test_la_division_es_por_fecha_y_purga_el_30_de_septiembre FAILED
+> >       assert y_ent.tolist() == [1.0, 2.0, 3.0]
+> E       assert [1.0, 2.0] == [1.0, 2.0, 3.0]
+> E         Right contains one more item: 3.0
+> ========================= 1 failed, 6 passed in 1.62s ==========================
+> Error: Process completed with exit code 1.
+> ```
+>
+> Es decir: qué prueba falló, en qué línea, qué valor obtuvo el código (`[1.0, 2.0]`) y cuál esperaba la prueba (`[1.0, 2.0, 3.0]`). Las otras 6 siguieron pasando. Como pytest terminó con código 1, el paso falló y GitHub marcó el commit en rojo, así que cualquiera que mire el repositorio sabe que ese commit no es confiable sin abrir el código. Al devolver el valor a `[1.0, 2.0]` y hacer push, la siguiente ejecución volvió a verde. En este caso el código estaba bien y la prueba mal; si hubiera sido al revés (alguien cambia `cargar_y_dividir` y deja entrar el 30 de septiembre), la misma prueba habría avisado de la fuga antes de que llegara al modelo.
 
 ## Antes de la próxima sesión
 
