@@ -155,9 +155,17 @@ Elige 10 filas de tu conjunto de prueba y escribe un prompt con algunas filas de
 
 Una tabla con las tres opciones (métrica, costo, explicabilidad) y un párrafo que diga cuál usarías en tu proyecto y por qué, con los números de tu tabla.
 
-_(tu tabla)_
-
-_(tu decisión)_
+> Notebook: [`psets/proyecto/modelado/comparar_proyecto.ipynb`](../../psets/proyecto/modelado/comparar_proyecto.ipynb). Prueba = octubre de 2026; las 10 filas del LLM son de octubre al azar, con 4 ejemplos de entrenamiento de la misma estación y hora para cada una.
+>
+> | Solución | MAE en octubre (101.595 filas) | MAE en las 10 filas | Costo 3:1 en octubre | Costo de entrenar | Costo de predecir | Explicabilidad |
+> |---|---|---|---|---|---|---|
+> | **Gradient boosting** | **1,443** | **0,966** | **2,895** | 37 s en el dev container | 7,8 ms cada 1.000 predicciones, en la misma máquina | Media-alta: importancia de cada columna (por permutación, como en el PSet 3) y la contribución del perfil y de las salidas recientes |
+> | Red neuronal (64 neuronas, 2.113 parámetros) | 1,464 | 1,031 | 2,979 | 167 s (34 pasadas) | 1,7 ms cada 1.000 | Baja: 2.113 pesos sin significado directo |
+> | LLM por prompting (`gpt-6.1-sol`) | sin medir (solo 10 filas) | 1,200 | sin medir | 0 s (no se entrena) | ~USD 253 al mes solo de entrada para casi 2 M de predicciones, más la espera de cada llamada | Aparente: puede escribir una explicación, pero no hay forma de comprobar que sea la razón real de su número |
+ 
+> Usaría el **gradient boosting**. Es el más preciso en todo octubre (MAE 1,443 frente a 1,464 de la red) y el que menos cuesta en la métrica de negocio (2,895 frente a 2,979); entrena en 37 segundos, 4,5 veces más rápido que la red, y predecir las 682 estaciones cada 15 minutos le toma milisegundos. Además se puede auditar: se sabe qué columnas pesan en cada predicción. La red es más rápida para predecir (1,7 contra 7,8 ms cada 1.000), pero esa diferencia no importa cuando hay 682 predicciones cada 15 minutos, y no le gana en nada más.
+>
+> El LLM no es una opción para operar. En las 10 filas tuvo un MAE de 1,200, frente a 0,966 del gradient boosting y 1,031 de la red, y eso que le di 4 ejemplos de la misma estación a la misma hora para cada caso. Acertó los ceros de la madrugada, pero se pasó en las estaciones activas (8 bicis donde salieron 4, en la 152 a las 13:45; 4 donde salió 1, en la 301). Diez filas son muy pocas para medir una diferencia (una sola fila mueve el MAE en 0,4), pero aunque empatara habría que pagar unos USD 253 al mes, esperar cada respuesta, aceptar que el mismo prompt puede dar números distintos y dar una explicación que no se puede verificar. Ninguno de los dos modelos tiene esos problemas.
 
 ## Antes de la próxima sesión
 
