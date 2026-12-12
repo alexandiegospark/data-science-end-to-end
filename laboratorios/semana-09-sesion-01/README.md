@@ -129,7 +129,7 @@ Debajo de cada feature: de qué hallazgo o conocimiento del dominio sale, qué e
 
 **Ruta de tu notebook de features en tu fork:**
 
-_(tu respuesta)_
+> [`psets/proyecto/modelado/features_proyecto.ipynb`](../../psets/proyecto/modelado/features_proyecto.ipynb): `perfil_estacional` (demanda típica de la estación a esa hora, ajustada solo con meses anteriores) y `franja_sin`/`franja_cos` (la hora como círculo), más `salidas_recientes_75m` como idea probada y descartada.
 
 ## Antes de la próxima sesión
 
