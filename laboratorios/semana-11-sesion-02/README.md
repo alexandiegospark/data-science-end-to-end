@@ -177,7 +177,7 @@ Escribe qué error es más caro en tu proyecto (sobreestimar o subestimar, un fa
 >
 > **Sigo eligiendo el gradient boosting**: es mejor en todos los pliegues, en MAE y en costo 3:1 con cualquiera de los tres pesos (2:1: 2,150 frente a 2,190; 5:1: 4,210 frente a 4,287), y además entrena más rápido.
 >
-> **Y se puede mejorar.** El perfil calculado fuera de pliegue confirmó la sospecha de la Semana 10: con el mismo gradient boosting, el MAE baja de 1,4636 a **1,4320** (−2,2 %) y el costo 3:1 de 2,8368 a **2,7689** (−2,4 %), mejora en los 5 pliegues y la desviación del MAE se reduce a menos de la mitad (de 0,0373 a 0,0172). El cambio va a `pipeline_proyecto.py` en la próxima entrega, y con él hay que volver a registrar el modelo final en MLflow.
+> **Y se puede mejorar.** El perfil calculado fuera de pliegue confirmó la sospecha de la Semana 10: con el mismo gradient boosting, el MAE baja de 1,4636 a **1,4320** (−2,2 %) y el costo 3:1 de 2,8368 a **2,7689** (−2,4 %), mejora en los 5 pliegues y la desviación del MAE se reduce a menos de la mitad (de 0,0373 a 0,0172). El cambio ya pasó a `pipeline_proyecto.py` (`construir_preparacion(perfil_fuera_de_pliegue=True)`), y el modelo final se volvió a registrar en MLflow con él: `run_id` `e346287150e340eab48bbd6fc2940c8e`, MAE de 1,4294 y costo 3:1 de 2,8621 en octubre (ver la Semana 11, Sesión 1).
  
 **¿Qué métrica del negocio elegiste, y qué dice que no decía la anterior?**
  

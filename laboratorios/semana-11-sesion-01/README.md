@@ -168,31 +168,34 @@ La tabla de corridas de tu experimento, exportada con `mlflow.search_runs(...).t
 
 > Notebook: [`psets/proyecto/modelado/experimentos_proyecto.ipynb`](../../psets/proyecto/modelado/experimentos_proyecto.ipynb); tabla de corridas: [`corridas_proyecto.csv`](../../psets/proyecto/modelado/corridas_proyecto.csv).
 >
-> El modelo final es el **gradient boosting** (`HistGradientBoostingRegressor`, 300 iteraciones, `random_state=42`), **`run_id` = `5aa0d459564d4493babea14367cca418`**, marcado en MLflow con `candidato` = `final`.
+> El modelo final es el **gradient boosting con el perfil calculado fuera de pliegue** (`HistGradientBoostingRegressor`, 300 iteraciones, `random_state=42`, sobre `construir_preparacion(perfil_fuera_de_pliegue=True)`), **`run_id` = `e346287150e340eab48bbd6fc2940c8e`**, marcado en MLflow con `candidato` = `final`.
 >
 > La regla se fijó antes de mirar la tabla: gana el menor MAE en prueba, siempre que también le gane a la línea base en el costo 3:1. Los números del registro (prueba = octubre de 2026, 101.595 filas):
 >
 > | Corrida | MAE entrenamiento | MAE prueba | Brecha | Costo 3:1 | Segundos |
 > |---|---|---|---|---|---|
-> | **gradient boosting (hist)** | 1,3201 | **1,4425** | 0,1225 | **2,8952** | 16,1 |
-> | random forest (min_samples_leaf=50) | 1,3344 | 1,4596 | 0,1252 | 2,9446 | 20,9 |
-> | red neuronal (64) | 1,3625 | 1,4641 | 0,1016 | 2,9786 | 62,6 |
-> | ridge (alpha=1) | 1,4122 | 1,5369 | 0,1247 | 3,0540 | 7,9 |
-> | perfil estacional (línea base) | 1,4414 | 1,5978 | 0,1564 | 3,1797 | 1,9 |
+> | **gradient boosting, perfil fuera de pliegue** | 1,3251 | **1,4294** | 0,1043 | **2,8621** | 24,9 |
+> | gradient boosting | 1,3201 | 1,4425 | 0,1225 | 2,8952 | 17,5 |
+> | random forest (min_samples_leaf=50) | 1,3344 | 1,4596 | 0,1252 | 2,9446 | 20,8 |
+> | red neuronal (64) | 1,3625 | 1,4641 | 0,1016 | 2,9786 | 64,8 |
+> | ridge (alpha=1) | 1,4122 | 1,5369 | 0,1247 | 3,0540 | 7,0 |
+> | perfil estacional (línea base) | 1,4414 | 1,5978 | 0,1564 | 3,1797 | 2,1 |
 > | mediana (dummy) | 2,8280 | 2,8671 | 0,0391 | 6,8784 | 0,0 |
 >
-> Frente a la línea base baja el MAE un 9,7 % (1,5978 → 1,4425) y el costo 3:1 un 9 % (3,1797 → 2,8952), y es además el que menos tarda en entrenar de los tres mejores. Al cargarlo desde el registro (`runs:/5aa0d459.../modelo`) da exactamente el MAE registrado: 1,442536. Una advertencia: le gana al random forest por solo 0,017 de MAE, y con una sola división no se sabe si esa diferencia es mayor que la variación entre meses; eso se mide en la Semana 11, Sesión 2, con validación cruzada temporal.
- 
+> Frente a la línea base baja el MAE un **10,5 %** (1,5978 → 1,4294) y el costo 3:1 un **10 %** (3,1797 → 2,8621). Al cargarlo desde el registro (`runs:/e346287.../modelo`) da exactamente el MAE registrado: 1,429376.
+>
+> **Por qué este y no el gradient boosting de antes**, que fue el final en la primera versión de esta entrega (`run_id` `5aa0d459…`, borrado al volver a correr el registro): son el mismo modelo, y lo único que cambia es cómo se calcula el perfil estacional al entrenar. La validación temporal de la Semana 11, Sesión 2 mostró que el perfil fuera de pliegue mejora en los 5 pliegues (MAE 1,4636 → 1,4320), y octubre lo confirma: MAE 1,4425 → 1,4294 y costo 2,8952 → 2,8621. La brecha entre entrenamiento y prueba también baja (0,1225 → 0,1043), que era justo lo que se buscaba: el modelo ya no confía de más en un perfil que "recordaba" su propio objetivo. Frente al random forest, el segundo de la tabla, gana en todos los pliegues de la validación temporal.
+
 **Si otra persona clona tu repositorio, ¿qué necesita para obtener exactamente el mismo número? ¿Qué de eso quedó registrado en MLflow y qué no?**
- 
-> Para obtener exactamente 1,442536 hacen falta cuatro cosas, y no todas quedaron en MLflow:
+
+> Para obtener exactamente 1,429376 hacen falta cuatro cosas, y no todas quedaron en MLflow:
 >
 > * **El mismo archivo de datos.** MLflow guarda su **huella** (`huella_datos` = `2210cc0ec02a`, el MD5 de `obt_muestra.parquet`), la ruta y las filas, pero **no el archivo**, que no se sube a git. Hay que regenerarlo con `warehouse/exportar_obt.py`, que muestrea con un `HASH` fijo de la llave, así que da las mismas filas **si la OBT de Snowflake no cambió**. Eso exige credenciales de Snowflake (que no se registran) y que la tabla siga igual; la huella sirve para comprobarlo: si sale distinta, el número también puede cambiar.
-> * **El mismo código.** Quedó registrado el commit (`git_commit` = `0abb8f5`) y, gracias a `code_paths`, una copia de `pipeline_proyecto.py` junto al modelo. Pero el notebook `experimentos_proyecto.ipynb` todavía no estaba en ese commit cuando se corrió: queda en el commit que sube esta entrega.
-> * **La misma división y los mismos hiperparámetros.** Están registrados como parámetros: división por fecha, `fecha_corte_entrenamiento` = 2026-09-30, `inicio_prueba` = 2026-10-01, filas de cada conjunto y todos los hiperparámetros, incluido `random_state=42`.
-> * **Las mismas versiones de librerías.** MLflow guarda con el modelo un `requirements.txt` y un `conda.yaml` con las versiones que se usaron (scikit-learn 1.5.2, pandas, numpy), y el repositorio las fija en su `requirements.txt` con Python 3.11 en el Codespace.
+> * **El mismo código.** La etiqueta `git_commit` dice `ebc3f80-con-cambios-en-pipeline`: el registro se corrió con la versión nueva de `pipeline_proyecto.py` (la del perfil fuera de pliegue) antes de hacerle commit, y el propio registro lo deja dicho. Ese código queda en git con el commit que sube esta entrega, y además, gracias a `code_paths`, MLflow guarda junto al modelo una copia exacta del `pipeline_proyecto.py` con el que se entrenó.
+> * **La misma división y los mismos hiperparámetros.** Están registrados como parámetros: división por fecha, `fecha_corte_entrenamiento` = 2026-09-30, `inicio_prueba` = 2026-10-01, filas de cada conjunto, `perfil_fuera_de_pliegue` = True y todos los hiperparámetros, incluido `random_state=42` (el mismo que usa el cálculo fuera de pliegue para repartir las 5 partes).
+> * **Las mismas versiones de librerías.** MLflow guarda con el modelo un `requirements.txt` y un `conda.yaml` con las versiones que se usaron (scikit-learn 1.5.2, pandas 2.2.2, numpy 1.26.4), y el repositorio las fija en su `requirements.txt` con Python 3.11 en el Codespace.
 >
-> Con eso, otra persona puede reproducir el número entrenando de nuevo. Si solo quiere **usar** el modelo, no necesita entrenar: con acceso al servidor de MLflow carga `runs:/5aa0d459564d4493babea14367cca418/modelo`, que es lo que hace la última celda del notebook. Lo que no queda en MLflow es el servidor mismo: vive en `.mlflow/` del Codespace, fuera de git, así que alguien que solo clone el repositorio no tiene acceso a ese registro.
+> Con eso, otra persona puede reproducir el número entrenando de nuevo. Si solo quiere **usar** el modelo, no necesita entrenar: con acceso al servidor de MLflow carga `runs:/e346287150e340eab48bbd6fc2940c8e/modelo`, que es lo que hace la última celda del notebook. Lo que no queda en MLflow es el servidor mismo: vive en `.mlflow/` del Codespace, fuera de git, así que alguien que solo clone el repositorio no tiene acceso a ese registro.
 
 ## Antes de la próxima sesión
 

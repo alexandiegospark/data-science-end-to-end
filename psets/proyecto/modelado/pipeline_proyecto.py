@@ -23,6 +23,7 @@ import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
+from sklearn.model_selection import KFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -120,6 +121,28 @@ class PerfilEstacional(BaseEstimator, TransformerMixin):
         return np.array(["perfil_estacional"], dtype=object)
 
 
+class PerfilFueraDePliegue(PerfilEstacional):
+    """El mismo perfil, calculado fuera de pliegue al entrenar (Semana 11, Sesion 2).
+
+    Con PerfilEstacional, cada fila del entrenamiento recibe un perfil calculado
+    con su propio objetivo (unas 11 filas por estacion x dia x hora), y el modelo
+    aprende a confiar en el mas de la cuenta. Aqui, al entrenar (fit_transform),
+    cada fila recibe un perfil ajustado sin ella, con las otras 4 de 5 partes del
+    entrenamiento. Al predecir (transform) se usa el perfil de todo el
+    entrenamiento, igual que antes. En la validacion temporal bajo el MAE del
+    gradient boosting de 1,4636 a 1,4320 y mejoro en los 5 pliegues.
+    """
+
+    def fit_transform(self, X, y=None, **fit_params):
+        self.fit(X, y)  # perfil completo: el que se usa al predecir
+        salida = np.empty((len(X), 1))
+        y = np.asarray(y, dtype="float64")
+        for idx_resto, idx_parte in KFold(n_splits=5, shuffle=True, random_state=42).split(X):
+            parcial = PerfilEstacional(m=self.m).fit(X.iloc[idx_resto], y[idx_resto])
+            salida[idx_parte] = parcial.transform(X.iloc[idx_parte])
+        return salida
+
+
 def cargar_y_dividir(ruta=RUTA_DATOS):
     """Lee la muestra, agrega las features y divide POR FECHA.
 
@@ -138,11 +161,15 @@ def cargar_y_dividir(ruta=RUTA_DATOS):
             entrenamiento[OBJETIVO], prueba[OBJETIVO])
 
 
-def construir_preparacion():
+def construir_preparacion(perfil_fuera_de_pliegue=False):
     """Todo lo que aprende de los datos, para ajustarse solo con el train.
 
     Se ajusta con preparacion.fit(X_ent, y_ent): el perfil necesita el objetivo.
+    Con perfil_fuera_de_pliegue=True usa PerfilFueraDePliegue (el modelo final,
+    desde la Semana 11, Sesion 2). Por defecto es False, para que los notebooks de
+    las Semanas 9 a 11 sigan dando los mismos numeros.
     """
+    perfil = PerfilFueraDePliegue() if perfil_fuera_de_pliegue else PerfilEstacional()
     return ColumnTransformer([
         ("numericas", Pipeline([
             ("imputar", SimpleImputer(strategy="median")),
@@ -153,7 +180,7 @@ def construir_preparacion():
             ("codificar", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
         ]), CATEGORICAS),
         ("perfil", Pipeline([
-            ("calcular", PerfilEstacional()),
+            ("calcular", perfil),
             ("escalar", StandardScaler()),
         ]), COLUMNAS_PERFIL),
         ("ya_listas", "passthrough", YA_LISTAS),
