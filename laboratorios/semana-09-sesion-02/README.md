@@ -133,13 +133,22 @@ Copia de tu notebook de la sesión pasada solo las líneas que construyen tus 2 
 
 Escribe qué columnas son numéricas, cuáles categóricas y cuáles ya están listas, y cuál es el objetivo. Deja fuera toda columna que no exista al momento de predecir.
 
-_(tu clasificación)_
+> **Objetivo:** `y_salidas_prox_60m`, las salidas de la estación en la hora siguiente (franjas *t+1 … t+4*).
+>
+> | Grupo | Columnas | Preparación |
+> |---|---|---|
+> | Numéricas (16) | `latitud`, `longitud`, `capacidad_actual`, `hora`, `dia_semana`, `salidas`, `llegadas`, `salidas_lag_15m`, `llegadas_lag_15m`, `salidas_ultima_hora`, `llegadas_ultima_hora`, `salidas_mismo_momento_ayer`, `salidas_mismo_momento_semana_pasada`, `llegadas_mismo_momento_semana_pasada`, y la feature 2: `franja_sin`, `franja_cos` | Mediana (los rezagos faltan la primera semana) y escalado |
+> | Categóricas (2) | `periodo_del_dia`, `tamano` | Moda y one-hot |
+> | Ya listas (5) | `es_fin_de_semana`, `es_feriado`, `es_dia_laboral`, `es_hora_pico`, `es_estacion_doble` | Tal cual (0/1, sin faltantes) |
+> | Feature 1 | `perfil_estacional`, calculada con `estacion_codigo`, `dia_semana`, `es_dia_laboral` y `hora` | Dentro de la preparación, ajustada solo con el entrenamiento porque aprende del objetivo; luego escalada |
+>
+> **Fuera, porque no existen al predecir:** `y_llegadas_prox_60m` y `y_critica_prox_60m` (miran *t+1 … t+4*, igual que el objetivo). **Fuera por otras razones:** las 9 columnas del inventario GBFS (solo hay 6 días), `estacion_codigo` (682 categorías; entra a través del perfil), `fecha` y `franja_key` (identificadores; su información ya está en el calendario y en `franja_sin`/`franja_cos`) y `salidas_recientes_75m` (descartada en la sesión pasada).
 
 ### Paso 3: decide cómo dividir (5 minutos)
 
 ¿Tu modelo predice el futuro a partir de filas con fecha? Si sí, divide por fecha dentro de `cargar_y_dividir`; si no, al azar. Justifica.
 
-_(tu decisión)_
+> **Por fecha.** El modelo predice la hora siguiente a partir del pasado, así que se entrena con el 1-sep-2025 al 29-sep-2026 y se prueba con **octubre de 2026**, la misma división del PSet 3. El 30 de septiembre se deja fuera porque su objetivo suma viajes del 1 de octubre. Dividir al azar pondría en el entrenamiento franjas *posteriores* de la misma estación y el mismo día que las de prueba, y como las salidas recientes de una fila son parte del objetivo de otra, el modelo vería respuestas de la prueba y su error saldría optimista. Por la misma razón, `perfil_estacional` se ajusta dentro de la preparación, solo con el entrenamiento: en `features_proyecto.ipynb`, calcularlo también con los meses evaluados hizo el error un 8,9 % más optimista.
 
 ### Paso 4: corre el script (10 minutos)
 
@@ -151,7 +160,21 @@ python3 pipeline_proyecto.py
 
 Si corre de principio a fin en una terminal nueva, sin el notebook abierto, otro código ya lo puede importar. Anota la forma de los conjuntos de entrenamiento y prueba ya preparados, y la lista de columnas que produce.
 
-_(lo que imprimió tu script)_
+Si corre de principio a fin en una terminal nueva, sin el notebook abierto, otro código ya lo puede importar. Anota la forma de los conjuntos de entrenamiento y prueba ya preparados, y la lista de columnas que produce.
+ 
+> ```
+> Filas -> entrenamiento: 1,288,302 | prueba: 101,595
+> Entrenamiento: (1288302, 31) Prueba: (101595, 31)
+> Faltantes despues de preparar: 0
+> ```
+>
+> Las **31 columnas** que produce la preparación:
+> * 16 numéricas, imputadas y escaladas: `latitud`, `longitud`, `capacidad_actual`, `hora`, `dia_semana`, `salidas`, `llegadas`, `salidas_lag_15m`, `llegadas_lag_15m`, `salidas_ultima_hora`, `llegadas_ultima_hora`, `salidas_mismo_momento_ayer`, `salidas_mismo_momento_semana_pasada`, `llegadas_mismo_momento_semana_pasada`, `franja_sin`, `franja_cos`.
+> * 9 de one-hot: `periodo_del_dia` (Madrugada, Mañana, Mediodía, Noche, Tarde) y `tamano` (Chica (<20), Mediana (20-34), Grande (35+), Sin dato).
+> * 1 de `perfil_estacional`, ajustado solo con el entrenamiento.
+> * 5 binarias tal cual: `es_fin_de_semana`, `es_feriado`, `es_dia_laboral`, `es_hora_pico`, `es_estacion_doble`.
+>
+> Entrenamiento (sep-2025 a 29-sep-2026) y prueba (octubre de 2026) suman 1.389.897 filas; las 3.302 que faltan para llegar a las 1.393.199 de la muestra son las del 30 de septiembre, que se purgan. No queda ningún faltante después de preparar. La categoría `Sin dato` de `tamano` muy probablemente corresponde a las estaciones sin capacidad en el catálogo que aparecieron en la exploración (0,73 % de las filas).
 
 ## Antes de la próxima sesión
 
