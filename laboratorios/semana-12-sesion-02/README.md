@@ -182,11 +182,31 @@ En `proyecto/README.md`, agrega la sección **Cómo correr el servicio**: cómo 
 
 **¿Qué datos recibe tu servicio, y cuáles de tus features calcula él mismo? ¿Cómo sabes que las calcula igual que en el entrenamiento?**
 
-_(tu respuesta)_
+> El servicio ([`psets/proyecto/servicio/api.py`](../../psets/proyecto/servicio/api.py)) recibe lo que sabe el proceso que lo llama al cierre de cada franja de 15 minutos: el código de la estación, la fecha y hora de cierre de la franja (`cierre_franja`), los datos del catálogo de la estación (latitud, longitud, capacidad, si es doble) y los conteos que ya ocurrieron: salidas y llegadas de la franja que cerró y de la hora previa (obligatorios), y de la franja anterior, de ayer y de la semana pasada (pueden faltar; la preparación los imputa). Una entrada sin un dato obligatorio, con un conteo negativo o con una hora que no cierra una franja recibe 422.
+>
+> **Lo que calcula él mismo**, con `filas_para_predecir` y `agregar_features` importadas de `modelado/pipeline_proyecto.py`: la franja y la hora, el día de la semana, fin de semana, feriado, día laboral, periodo del día y hora pico (con las mismas reglas de `dim_fecha`, `dim_franja` y los feriados del dbt del PSet 2), el tamaño de la estación a partir de su capacidad (`dim_estacion`) y `franja_sin`/`franja_cos`. El perfil estacional no se calcula en cada petición: es una tabla que viene dentro del modelo, ajustada con el entrenamiento.
+>
+> **Cómo sé que las calcula igual:**
+> * **Comparándolo con la OBT real.** [`servicio/verificar_features.py`](../../psets/proyecto/servicio/verificar_features.py) toma 20.000 filas de la OBT, se queda solo con lo que mandaría quien llama, rearma las columnas con la función del servicio y compara: **0 filas distintas** en las 10 columnas que calcula el servicio, y **0 predicciones distintas** del modelo final (diferencia máxima 0,00 bicis).
+> * **La comparación encontró un error que ya está corregido.** En la primera versión las columnas coincidían, pero las predicciones diferían hasta en 5,8 bicis: la OBT guarda los números en `float32` y el servicio los recibía en `float64`; después del escalado diferían en la séptima cifra, y si un valor caía justo en un corte del gradient boosting, cambiaba la predicción, sobre todo con la latitud y la longitud de algunas estaciones. Ahora el servicio usa `float32` como la OBT.
+> * **Las pruebas lo vigilan en cada push.** `servicio/test_api.py` comprueba el calendario de cuatro franjas conocidas (un jueves en hora pico, un sábado de noche, el feriado del 16 de septiembre y la última franja del día) y que los números lleguen en `float32`; GitHub Actions las corre junto con las del pipeline (15 en total).
 
 **Pega una petición a tu servicio corriendo en el contenedor, y su respuesta:**
 
-_(tu respuesta)_
+> Con el contenedor construido desde `psets/proyecto/` (`docker build -f servicio/Dockerfile -t servicio-ecobici .`) y levantado con `docker run -d --name servicio-ecobici -p 8000:8000 servicio-ecobici`:
+>
+> ```
+> $ curl -s localhost:8000/salud
+> {"estado":"ok","modelo_cargado":true,"version_modelo":"e346287150e340eab48bbd6fc2940c8e"}
+>
+> $ curl -s -X POST localhost:8000/predecir -H "Content-Type: application/json" -d '{"estacion_codigo": "271-272", "cierre_franja": "2026-10-08T08:15:00", "latitud": 19.42, "longitud": -99.17, "capacidad_actual": 47, "es_estacion_doble": true, "salidas": 6, "llegadas": 2, "salidas_ultima_hora": 30, "llegadas_ultima_hora": 9, "salidas_lag_15m": 9, "llegadas_lag_15m": 3, "salidas_mismo_momento_ayer": 7, "salidas_mismo_momento_semana_pasada": 5, "llegadas_mismo_momento_semana_pasada": 1}'
+> {"estacion_codigo":"271-272","franja":"08:00","salidas_predichas_prox_60m":23.37,"version_modelo":"e346287150e340eab48bbd6fc2940c8e"}
+>
+> $ curl -s -o /dev/null -w "codigo HTTP: %{http_code}\n" -X POST localhost:8000/predecir -H "Content-Type: application/json" -d '{"estacion_codigo": "271-272", "cierre_franja": "2026-10-08T08:15:00"}'
+> codigo HTTP: 422
+> ```
+>
+> La estación 271-272, una de las más concurridas, al cierre de la franja de 08:00 a 08:15 de un jueves: el modelo espera unas 23 salidas en la hora siguiente, y la respuesta dice qué modelo la produjo (su `run_id` en MLflow). La petición sin los conteos obligatorios recibe 422 sin llegar al modelo.
 
 ## Antes de la próxima sesión
 

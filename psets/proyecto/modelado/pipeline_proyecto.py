@@ -77,6 +77,67 @@ def agregar_features(datos):
     return datos
 
 
+# --- Del dato que conoce quien llama al servicio, a las columnas de la OBT ---------
+# Las mismas reglas que dim_fecha, dim_franja y dim_estacion del pipeline del PSet 2
+# (dbt), para que el servicio arme cada fila igual que la tabla con que se entreno.
+
+# dbt/seeds/feriados_mx.csv del PSet 2 (feriados oficiales de Mexico).
+FERIADOS = {
+    "2025-01-01", "2025-02-03", "2025-03-17", "2025-05-01", "2025-09-16", "2025-11-17", "2025-12-25",
+    "2026-01-01", "2026-02-02", "2026-03-16", "2026-05-01", "2026-09-16", "2026-11-16", "2026-12-25",
+    "2027-01-01", "2027-02-01", "2027-03-15", "2027-05-01", "2027-09-16", "2027-11-15", "2027-12-25",
+}
+
+
+def tamano_desde_capacidad(capacidad):
+    """dim_estacion: Chica (<20), Mediana (20-34), Grande (35+) o Sin dato."""
+    capacidad = pd.Series(capacidad, dtype="float64")
+    return pd.Series(np.select([capacidad.isna(), capacidad < 20, capacidad < 35],
+                               ["Sin dato", "Chica (<20)", "Mediana (20-34)"], "Grande (35+)"),
+                     index=capacidad.index)
+
+
+def filas_para_predecir(entrada):
+    """Arma las columnas del modelo a partir de lo que sabe quien pide la prediccion.
+
+    entrada: un DataFrame con estacion_codigo, cierre_franja (la fecha y hora, en la
+    hora de Ciudad de Mexico, en que cierra la franja t: 08:15 cierra la franja de
+    08:00 a 08:15), latitud, longitud, capacidad_actual, es_estacion_doble y los
+    conteos de salidas y llegadas que ya ocurrieron. Devuelve las mismas columnas
+    que la OBT: calendario de la franja (dim_fecha y dim_franja), tamano de la
+    estacion (dim_estacion) y franja_sin / franja_cos (agregar_features).
+    """
+    d = entrada.copy()
+    cierre = pd.to_datetime(d["cierre_franja"])
+    if cierre.dt.tz is not None:
+        cierre = cierre.dt.tz_convert("America/Mexico_City").dt.tz_localize(None)
+    inicio = cierre - pd.Timedelta(minutes=15)
+    d["fecha"] = inicio.dt.normalize()
+    d["franja_key"] = (inicio.dt.hour * 4 + inicio.dt.minute // 15).astype("float64")
+    hora = inicio.dt.hour
+    d["hora"] = hora.astype("float64")
+    dia = inicio.dt.dayofweek + 1                      # dayofweekiso: 1 = lunes
+    d["dia_semana"] = dia.astype("float64")
+    fin_de_semana = dia >= 6
+    feriado = inicio.dt.strftime("%Y-%m-%d").isin(FERIADOS)
+    d["es_fin_de_semana"] = fin_de_semana.astype("float64")
+    d["es_feriado"] = feriado.astype("float64")
+    d["es_dia_laboral"] = (~fin_de_semana & ~feriado).astype("float64")
+    d["periodo_del_dia"] = np.select([hora < 6, hora < 12, hora < 15, hora < 20],
+                                     ["Madrugada", "Manana", "Mediodia", "Tarde"], "Noche")
+    d["es_hora_pico"] = (hora.between(7, 9) | hora.between(17, 19)).astype("float64")
+    d["tamano"] = tamano_desde_capacidad(d["capacidad_actual"]).to_numpy()
+    d["es_estacion_doble"] = d["es_estacion_doble"].astype("float64")
+    d["estacion_codigo"] = d["estacion_codigo"].astype(str)
+    # La OBT guarda los numeros en float32 (exportar_obt.py) y el modelo se entreno asi.
+    # Con float64, el escalado da valores que difieren en la septima cifra, y si uno cae
+    # justo en un corte del gradient boosting la prediccion cambia (verificar_features.py
+    # encontro hasta 5,8 bicis de diferencia). Por eso el servicio usa el mismo tipo.
+    numericas = d.select_dtypes(include="number").columns
+    d[numericas] = d[numericas].astype("float32")
+    return agregar_features(d)
+
+
 class PerfilEstacional(BaseEstimator, TransformerMixin):
     """Feature 1: demanda tipica de la estacion a esa hora (codificacion por objetivo).
 
