@@ -1,0 +1,26 @@
+esquema,modelo,metrica,pliegue_1,pliegue_2,pliegue_3,pliegue_4,pliegue_5,media,desviacion
+al azar,gradient boosting (final),bicis_no_anticipadas_por_1000_filas,710.7332,707.5619,707.133,710.2735,700.6736,707.2751,4.0197
+al azar,gradient boosting (final),costo_2a1,2.1215,2.1175,2.1159,2.1197,2.1083,2.1166,0.0051
+al azar,gradient boosting (final),costo_3a1,2.8322,2.8251,2.823,2.8299,2.809,2.8238,0.0091
+al azar,gradient boosting (final),costo_5a1,4.2537,4.2402,4.2373,4.2505,4.2103,4.2384,0.0171
+al azar,gradient boosting (final),mae,1.4107,1.41,1.4087,1.4094,1.4076,1.4093,0.0012
+al azar,random forest (segundo),bicis_no_anticipadas_por_1000_filas,721.2287,716.4213,717.8806,723.1236,711.6135,718.0535,4.4709
+al azar,random forest (segundo),costo_2a1,2.1546,2.147,2.1478,2.1584,2.1413,2.1498,0.0067
+al azar,random forest (segundo),costo_3a1,2.8758,2.8634,2.8657,2.8815,2.8529,2.8679,0.0112
+al azar,random forest (segundo),costo_5a1,4.3183,4.2963,4.3014,4.3278,4.2762,4.304,0.0201
+al azar,random forest (segundo),mae,1.4334,1.4306,1.4299,1.4353,1.4297,1.4318,0.0025
+temporal,gradient boosting (final),bicis_no_anticipadas_por_1000_filas,635.2517,773.5035,738.0005,648.9452,637.2707,686.5943,64.5797
+temporal,gradient boosting (final),costo_2a1,2.1564,2.2268,2.2058,2.107,2.0551,2.1502,0.0705
+temporal,gradient boosting (final),costo_3a1,2.7916,3.0003,2.9438,2.7559,2.6924,2.8368,0.13
+temporal,gradient boosting (final),costo_5a1,4.0621,4.5473,4.4198,4.0538,3.967,4.21,0.2565
+temporal,gradient boosting (final),mae,1.5211,1.4533,1.4678,1.458,1.4179,1.4636,0.0373
+temporal,"gradient boosting, perfil fuera de pliegue",bicis_no_anticipadas_por_1000_filas,605.6623,738.8661,719.548,644.2336,634.0916,668.4803,57.6165
+temporal,"gradient boosting, perfil fuera de pliegue",costo_2a1,2.0435,2.1717,2.1671,2.0832,2.0368,2.1005,0.0654
+temporal,"gradient boosting, perfil fuera de pliegue",costo_3a1,2.6491,2.9105,2.8867,2.7275,2.6709,2.7689,0.1221
+temporal,"gradient boosting, perfil fuera de pliegue",costo_5a1,3.8605,4.3883,4.3258,4.0159,3.9391,4.1059,0.2368
+temporal,"gradient boosting, perfil fuera de pliegue",mae,1.4378,1.4328,1.4476,1.439,1.4027,1.432,0.0172
+temporal,random forest (segundo),bicis_no_anticipadas_por_1000_filas,641.2565,794.4671,755.3066,659.939,644.8607,699.166,70.8439
+temporal,random forest (segundo),costo_2a1,2.2096,2.2714,2.2492,2.1376,2.0819,2.1899,0.079
+temporal,random forest (segundo),costo_3a1,2.8508,3.0658,3.0045,2.7975,2.7267,2.8891,0.1421
+temporal,random forest (segundo),costo_5a1,4.1333,4.6548,4.5151,4.1174,4.0165,4.2874,0.2797
+temporal,random forest (segundo),mae,1.5683,1.4769,1.4939,1.4776,1.437,1.4908,0.0482

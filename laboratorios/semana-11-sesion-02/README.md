@@ -155,19 +155,38 @@ Escribe qué error es más caro en tu proyecto (sobreestimar o subestimar, un fa
 
 **¿Qué esquema de validación corresponde a tu proyecto, y por qué?**
 
-_(tu respuesta)_
-
+> Notebook: [`psets/proyecto/modelado/validacion_proyecto.ipynb`](../../psets/proyecto/modelado/validacion_proyecto.ipynb); tabla por pliegue: [`validacion_proyecto.csv`](../../psets/proyecto/modelado/validacion_proyecto.csv).
+>
+> **Temporal**: `TimeSeriesSplit` sobre **días**, 5 pliegues, con 1 día de hueco. El modelo predice el futuro (la hora siguiente) a partir del pasado, así que la validación tiene que hacer lo mismo: entrenar con meses anteriores y validar con los siguientes. Se divide por días y no por filas para no partir un día entre entrenamiento y validación, y el día de hueco evita que el objetivo de las últimas franjas del entrenamiento (que suma la hora siguiente) mire la validación. Un esquema al azar pondría en el entrenamiento franjas *posteriores* de la misma estación y el mismo día que las de validación, y como las salidas recientes de una fila son parte del objetivo de otra, el modelo vería parte de las respuestas. Además, cada pliegue temporal valida con una época distinta del año (nov–ene, ene–mar, mar–may, may–jul, jul–sep), así que la desviación entre pliegues mide algo real: cuánto cambia el error de una estación a otra.
+ 
 **¿Cambió la conclusión entre el esquema al azar y el tuyo? Muestra los números.**
-
-_(tu respuesta)_
-
+ 
+> **Cuál modelo gana, no cambió; cuánto se puede confiar en el número, sí.** En los dos esquemas el gradient boosting le gana al random forest en los 5 pliegues. Pero el esquema al azar es optimista y, sobre todo, esconde la variación:
+>
+> | Gradient boosting (final) | MAE medio | Desviación entre pliegues | Costo 3:1 medio | Desviación |
+> |---|---|---|---|---|
+> | Al azar | 1,4093 | 0,0012 | 2,8238 | 0,0091 |
+> | Temporal | 1,4636 | 0,0373 | 2,8368 | 0,1300 |
+>
+> * Al azar, el MAE sale un **3,7 % más bajo** (1,4093 frente a 1,4636): ve parte de las respuestas. De hecho, queda por debajo de lo que el modelo logró en octubre, la prueba real (1,4425), mientras que el temporal queda por encima, en parte porque su primer pliegue entrena con solo dos meses.
+> * Al azar, la desviación del MAE es **31 veces menor** (0,0012 frente a 0,0373). Con filas mezcladas, los 5 pliegues tienen el mismo reparto de meses y parecen idénticos; el temporal muestra que el error cambia según la época, de 1,418 (jul–sep) a 1,521 (nov–ene), y el costo 3:1 de 2,69 a 3,00. Si se decidiera con el esquema al azar, cualquier diferencia de 0,003 parecería significativa.
+ 
 **¿La diferencia entre tu modelo final y el segundo es mayor que la variación entre pliegues? ¿Sigues eligiendo el mismo?**
-
-_(tu respuesta)_
-
+ 
+> **Comparada con la desviación de cada modelo, no**: en la validación temporal, el gradient boosting tiene un MAE de 1,4636 ± 0,0373 y el random forest de 1,4908 ± 0,0482, una diferencia de 0,0272, menor que cualquiera de las dos desviaciones (en costo 3:1, 0,0523 frente a ± 0,13). **Pero esa desviación es casi toda la época del año, que mueve a los dos modelos juntos.** Comparados pliegue por pliegue, el gradient boosting gana en **los 5**, por 0,019 a 0,047 de MAE (diferencia media 0,0271, con una desviación de solo 0,0116) y por 0,034 a 0,066 de costo 3:1. Una diferencia que aparece en todas las épocas no es casualidad de octubre.
+>
+> **Sigo eligiendo el gradient boosting**: es mejor en todos los pliegues, en MAE y en costo 3:1 con cualquiera de los tres pesos (2:1: 2,150 frente a 2,190; 5:1: 4,210 frente a 4,287), y además entrena más rápido.
+>
+> **Y se puede mejorar.** El perfil calculado fuera de pliegue confirmó la sospecha de la Semana 10: con el mismo gradient boosting, el MAE baja de 1,4636 a **1,4320** (−2,2 %) y el costo 3:1 de 2,8368 a **2,7689** (−2,4 %), mejora en los 5 pliegues y la desviación del MAE se reduce a menos de la mitad (de 0,0373 a 0,0172). El cambio va a `pipeline_proyecto.py` en la próxima entrega, y con él hay que volver a registrar el modelo final en MLflow.
+ 
 **¿Qué métrica del negocio elegiste, y qué dice que no decía la anterior?**
-
-_(tu respuesta)_
+ 
+> El **costo asimétrico 3:1**: 3 × (bicis que faltaron) + 1 × (bicis que sobraron), por fila. Subestimar es el error caro: la estación se vacía sin aviso y el usuario se queda sin bici, se pierde el viaje y, si se repite, el usuario; sobreestimar solo cuesta un viaje de camión de más. El peso 3:1 es aproximado y se fijó antes de ver resultados, así que también se calcula con 2:1 y 5:1; la elección no cambia con ninguno. Al lado, las **bicis no anticipadas** por cada 1.000 filas, la unidad en que piensa el operador.
+>
+> Lo que dice y el MAE no:
+>
+> * **De qué lado está el error.** El MAE de 1,4636 del gradient boosting mezcla dos cosas: 0,69 bicis por fila que salieron y no se anticiparon, y 0,78 que se predijeron y no salieron. En bicis, el modelo se equivoca más pasándose que quedándose corto; pero quedarse corto es el **73 % de su costo**. Eso dice que un modelo que prediga un poco más alto puede ser mejor para el negocio aunque su MAE empeore, y es exactamente lo que encontró el PSet 3: entrenado para el cuantil 0,75, LightGBM empeoró el MAE pero bajó el costo un 12 %. Mirando solo el MAE, esa mejora no se ve.
+> * **Cuándo duele más.** El costo varía mucho más entre épocas que el MAE (desviación de 0,13 sobre 2,84, frente a 0,037 sobre 1,46): entre enero y mayo el costo sube a 2,94–3,00 y las bicis no anticipadas a 738–774 por cada 1.000 filas, frente a 635–649 en el resto del año. Esos son los meses en que el rebalanceo necesita más margen.
 
 ## Antes de la próxima sesión
 
