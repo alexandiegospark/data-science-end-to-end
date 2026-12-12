@@ -192,7 +192,7 @@ _(tu respuesta)_
 
 **¿Qué patrón elegiste para tu proyecto, y qué número de latencia lo decide?**
 
-_(tu respuesta)_
+> **Por lotes, un lote cada 15 minutos** con las 682 estaciones a la vez, al cierre de cada franja ([`psets/proyecto/docs/despliegue.md`](../../psets/proyecto/docs/despliegue.md)). El número que lo decide: el lote completo tiene que estar listo **a más tardar 2 minutos después del cierre de la franja**. La predicción mira 60 minutos hacia adelante y un camión necesita unos 20 a 30 minutos para llegar, así que con 2 minutos al operador le quedan más de 25 para despachar. No hace falta responder en milisegundos (no hay un usuario esperando una respuesta, y el modelo predice 1.000 filas en unos 8 ms), pero tampoco sirve un lote por noche: las salidas de la última hora existen recién al cierre de cada franja, y sin ellas el error vuelve al del perfil estacional (MAE 1,598 en vez de 1,429 en octubre, 12 % más).
 
 **Rompe a propósito una de tus pruebas (cambia un valor esperado), haz push y mira qué pasa en GitHub. Después arréglala. ¿Qué te dijo GitHub, y dónde lo viste?**
 
