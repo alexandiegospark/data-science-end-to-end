@@ -98,7 +98,7 @@ def test_la_division_es_por_fecha_y_purga_el_30_de_septiembre(tmp_path):
     datos.to_parquet(ruta, index=False)
 
     X_ent, X_prueba, y_ent, y_prueba = cargar_y_dividir(ruta)
-    assert y_ent.tolist() == [1.0, 2.0, 3.0]            # solo antes del 30 de septiembre
+    assert y_ent.tolist() == [1.0, 2.0]            # solo antes del 30 de septiembre
     assert y_prueba.tolist() == [4.0, 5.0]         # octubre, sin la fila sin objetivo
     assert 3.0 not in y_ent.tolist() + y_prueba.tolist()  # el 30-sep no esta en ninguno
     assert list(X_ent.columns) == COLUMNAS_MODELO and OBJETIVO not in X_prueba.columns
